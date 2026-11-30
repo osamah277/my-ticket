@@ -796,30 +796,11 @@
         cursor: default;
       }
 
-      .calendar-event-color-container {
-        position: absolute;
-        z-index: 1;
-      }
-
-      .calendar-event-color-container .calendar-event {
-        position: relative;
-        inset: auto;
-        width: 100%;
-        height: 100%;
-        padding-right: 30px;
-      }
-
-      .calendar-event-color-picker {
-        position: absolute;
-        z-index: 2;
-        top: 2px;
-        right: 2px;
-        width: 24px;
-        height: 24px;
+      .calendar-reminder-color {
+        width: 64px;
+        height: 40px;
         padding: 2px;
-        border: 1px solid currentColor;
         border-radius: 4px;
-        background: #fff;
         cursor: pointer;
       }
 
@@ -1699,6 +1680,8 @@
         <input id="calendar-reminder-time" type="datetime-local" step="60">
         <label for="calendar-reminder-duration">Duration (minutes)</label>
         <input id="calendar-reminder-duration" type="number" min="1" step="1" value="30">
+        <label for="calendar-reminder-color">Reminder color</label>
+        <input class="calendar-reminder-color" id="calendar-reminder-color" type="color" value="#d9f3df">
         <p>Schedule on workdays, with a start time from 7:35 AM through 3:29 PM. Home days are unavailable.</p>
         <p class="delete-confirm-error" id="calendar-reminder-error" role="alert"></p>
         <div class="search-dialog-actions">
@@ -2929,7 +2912,7 @@
         pop(`Reminder set for ticket ${ticket.ticketNumber}`, [ticket], "ticket-reminder");
       }
 
-      function saveTicketReminder(index, dateTimeValue, durationValue) {
+      function saveTicketReminder(index, dateTimeValue, durationValue, calendarColor) {
         const ticket = tickets[index];
         if (!ticket || isTicketLocked(ticket)) return "This ticket's reminder cannot be changed";
 
@@ -2967,6 +2950,10 @@
           return `This time overlaps the note reminder "${conflict.value.note}"`;
         }
 
+        if (calendarColor !== undefined) {
+          if (!/^#[0-9a-f]{6}$/i.test(calendarColor)) return "Choose a valid reminder color";
+          ticket.calendarColor = calendarColor;
+        }
         ticket.ticketReminderAt = new Date(reminderTime).toISOString();
         ticket.ticketReminderDurationMinutes = durationMinutes;
         save();
@@ -2997,9 +2984,12 @@
         return conflictingNote ? { type: "note", value: conflictingNote } : null;
       }
 
-      function saveNoteReminder(noteReminderId, noteValue, dateTimeValue, durationValue) {
+      function saveNoteReminder(noteReminderId, noteValue, dateTimeValue, durationValue, calendarColor) {
         const note = noteValue.trim();
         if (!note) return "Enter a note for this reminder";
+        if (calendarColor !== undefined && !/^#[0-9a-f]{6}$/i.test(calendarColor)) {
+          return "Choose a valid reminder color";
+        }
 
         const reminderTime = Date.parse(dateTimeValue);
         if (!dateTimeValue || !Number.isFinite(reminderTime) || reminderTime <= Date.now()) {
@@ -3035,13 +3025,16 @@
           existingReminder.note = note;
           existingReminder.reminderAt = new Date(reminderTime).toISOString();
           existingReminder.durationMinutes = durationMinutes;
+          if (calendarColor !== undefined) existingReminder.calendarColor = calendarColor;
         } else {
-          noteReminders.push({
+          const newReminder = {
             id: `note-${Date.now()}-${Math.random().toString(36).slice(2)}`,
             note,
             reminderAt: new Date(reminderTime).toISOString(),
             durationMinutes,
-          });
+          };
+          if (calendarColor !== undefined) newReminder.calendarColor = calendarColor;
+          noteReminders.push(newReminder);
         }
         saveNoteReminders();
         return "";
@@ -3225,24 +3218,6 @@
           : "#ffffff";
       }
 
-      function setCalendarReminderColor(type, index, color) {
-        if (!/^#[0-9a-f]{6}$/i.test(color)) {
-          pop("Choose a valid reminder color.");
-          return;
-        }
-        if (type === "ticket" && tickets[index]?.ticketReminderAt) {
-          tickets[index].calendarColor = color;
-          save();
-        } else if (type === "note" && noteReminders[index]) {
-          noteReminders[index].calendarColor = color;
-          saveNoteReminders();
-        } else {
-          pop("This reminder is no longer available.");
-          return;
-        }
-        renderCalendar();
-      }
-
       function renderCalendarEvent(event) {
         if (event.type === "closed") {
           const label = `${escapeHtml(String(event.ticket.ticketNumber || "Ticket"))} - Closed ${event.date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`;
@@ -3283,28 +3258,18 @@
           const noteReminderIndex = noteReminders.indexOf(event.noteReminder);
           const color = getCalendarReminderColor(event.noteReminder.calendarColor, "#e8e2ff");
           return `
-            <div class="calendar-event-color-container" style="top: ${event.top}px; left: calc(${event.leftPercent}% + 2px); width: calc(${event.widthPercent}% - 4px); height: ${event.height}px;">
-              <button
-                class="calendar-event calendar-event-note-reminder"
-                type="button"
-                draggable="true"
-                ondragstart="startCalendarNoteReminderDrag(event, ${noteReminderIndex})"
-                ondragend="endCalendarReminderDrag()"
-                onclick="openNoteReminderEditor(${noteReminderIndex})"
-                style="background-color: ${color}; color: ${getCalendarReminderTextColor(color)};"
-                title="${escapeAttribute(label)}"
-              >
-                ${escapeHtml(label)}
-              </button>
-              <input
-                class="calendar-event-color-picker"
-                type="color"
-                value="${color}"
-                aria-label="Change color for note reminder"
-                title="Change reminder color"
-                onchange="setCalendarReminderColor('note', ${noteReminderIndex}, this.value)"
-              >
-            </div>
+            <button
+              class="calendar-event calendar-event-note-reminder"
+              type="button"
+              draggable="true"
+              ondragstart="startCalendarNoteReminderDrag(event, ${noteReminderIndex})"
+              ondragend="endCalendarReminderDrag()"
+              onclick="openNoteReminderEditor(${noteReminderIndex})"
+              style="top: ${event.top}px; left: calc(${event.leftPercent}% + 2px); width: calc(${event.widthPercent}% - 4px); height: ${event.height}px; background-color: ${color}; color: ${getCalendarReminderTextColor(color)};"
+              title="${escapeAttribute(label)}"
+            >
+              ${escapeHtml(label)}
+            </button>
           `;
         }
         const isSpecial = event.type === "special";
@@ -3316,29 +3281,19 @@
         if (!isSpecial && event.type === "reminder") {
           const color = getCalendarReminderColor(event.ticket.calendarColor, "#d9f3df");
           return `
-            <div class="calendar-event-color-container" style="top: ${event.top}px; left: calc(${event.leftPercent}% + 2px); width: calc(${event.widthPercent}% - 4px); height: ${event.height}px;">
-              <button
-                class="${className}"
-                type="button"
-                draggable="${!isTicketLocked(event.ticket)}"
-                ondragstart="startCalendarReminderDrag(event, ${event.ticketIndex})"
-                ondragend="endCalendarReminderDrag()"
-                style="background-color: ${color}; color: ${getCalendarReminderTextColor(color)};"
-                title="${escapeAttribute(eventLabel)}"
-                onclick="openReminderEditor(${event.ticketIndex})"
-                ${isTicketLocked(event.ticket) ? "disabled" : ""}
-              >
-                ${eventLabel}
-              </button>
-              <input
-                class="calendar-event-color-picker"
-                type="color"
-                value="${color}"
-                aria-label="Change color for ticket reminder ${escapeAttribute(eventLabel)}"
-                title="Change reminder color"
-                onchange="setCalendarReminderColor('ticket', ${event.ticketIndex}, this.value)"
-              >
-            </div>
+            <button
+              class="${className}"
+              type="button"
+              draggable="${!isTicketLocked(event.ticket)}"
+              ondragstart="startCalendarReminderDrag(event, ${event.ticketIndex})"
+              ondragend="endCalendarReminderDrag()"
+              style="top: ${event.top}px; left: calc(${event.leftPercent}% + 2px); width: calc(${event.widthPercent}% - 4px); height: ${event.height}px; background-color: ${color}; color: ${getCalendarReminderTextColor(color)};"
+              title="${escapeAttribute(eventLabel)}"
+              onclick="openReminderEditor(${event.ticketIndex})"
+              ${isTicketLocked(event.ticket) ? "disabled" : ""}
+            >
+              ${eventLabel}
+            </button>
           `;
         }
         return `
@@ -3763,6 +3718,8 @@
           : "";
         document.getElementById("calendar-reminder-duration").value =
           String(ticket.ticketReminderDurationMinutes || defaultReminderDurationMinutes);
+        document.getElementById("calendar-reminder-color").value =
+          getCalendarReminderColor(ticket.calendarColor, "#d9f3df");
         document.getElementById("calendar-reminder-error").textContent = "";
         document.getElementById("calendar-reminder-cancel").hidden = !hasReminder;
         document.getElementById("calendar-reminder-dialog").showModal();
@@ -3782,6 +3739,8 @@
           : "";
         document.getElementById("calendar-reminder-duration").value =
           String(noteReminder?.durationMinutes || defaultReminderDurationMinutes);
+        document.getElementById("calendar-reminder-color").value =
+          getCalendarReminderColor(noteReminder?.calendarColor, "#e8e2ff");
         document.getElementById("calendar-reminder-error").textContent = "";
         const cancelButton = document.getElementById("calendar-reminder-cancel");
         cancelButton.hidden = !noteReminder;
@@ -3802,7 +3761,8 @@
             editingNoteReminderId,
             document.getElementById("calendar-reminder-note").value,
             document.getElementById("calendar-reminder-time").value,
-            document.getElementById("calendar-reminder-duration").value
+            document.getElementById("calendar-reminder-duration").value,
+            document.getElementById("calendar-reminder-color").value
           );
           if (error) {
             document.getElementById("calendar-reminder-error").textContent = error;
@@ -3820,7 +3780,8 @@
         const error = saveTicketReminder(
           ticketIndex,
           document.getElementById("calendar-reminder-time").value,
-          document.getElementById("calendar-reminder-duration").value
+          document.getElementById("calendar-reminder-duration").value,
+          document.getElementById("calendar-reminder-color").value
         );
         if (error) {
           document.getElementById("calendar-reminder-error").textContent = error;

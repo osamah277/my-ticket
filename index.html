@@ -1723,7 +1723,7 @@
               Change Deletion Password
             </button>
             <button type="button" class="delete-btn" onclick="resetDeletePasswordToDefault()">
-              Reset Password to 0000
+              Reset Password
             </button>
           </section>
         </section>
@@ -2036,15 +2036,28 @@
       const ticketPageSize = 20;
       const minimumColumnWidth = 90;
       const defaultColumnWidths = [90, 110, 150, 140, 110, 120, 140, 320];
-      let calendarLocations = JSON.parse(localStorage.getItem(calendarLocationStorageKey) || "{}");
+      function readJsonStorage(key, fallback) {
+        try {
+          const value = JSON.parse(localStorage.getItem(key) || "null");
+          return value ?? fallback;
+        } catch {
+          return fallback;
+        }
+      }
+
+      function readArrayStorage(key) {
+        const value = readJsonStorage(key, []);
+        return Array.isArray(value) ? value : [];
+      }
+
+      let calendarLocations = readJsonStorage(calendarLocationStorageKey, {});
       let preferredColumnWidths = {};
       let activeProfile = localStorage.getItem(profileStorageKey) === "osamah" ? "osamah" : "steven";
       let activeTheme = localStorage.getItem(themeStorageKey) === "dark" ? "dark" : "light";
       let colorBlindMode = localStorage.getItem(colorBlindStorageKey) === "on";
       let activeCategory = "All";
       let visibleTicketLimit = ticketPageSize;
-      let savedTicketFilters = JSON.parse(localStorage.getItem(savedFiltersStorageKey) || "[]");
-      if (!Array.isArray(savedTicketFilters)) savedTicketFilters = [];
+      let savedTicketFilters = readArrayStorage(savedFiltersStorageKey);
       let appliedTicketSearch = {
         ticketNumber: "",
         customer: "",
@@ -2070,7 +2083,7 @@
       let editingTicketIndex = -1;
       let pendingTicketDeletion = null;
       let needsTicketMigrationSave = false;
-      let tickets = JSON.parse(localStorage.getItem(storageKey) || "[]")
+      let tickets = readArrayStorage(storageKey)
         .map((ticket) => {
           const cleanedTicket = stripLegacyReminderFields(ticket);
           if (!Array.isArray(cleanedTicket.notes)) {
@@ -2130,7 +2143,7 @@
           }
           return cleanedTicket;
         });
-      let noteReminders = JSON.parse(localStorage.getItem(noteReminderStorageKey) || "[]");
+      let noteReminders = readArrayStorage(noteReminderStorageKey);
 
       if (needsTicketMigrationSave) save();
 
@@ -2609,7 +2622,7 @@
         const table = document.getElementById("ticket-table");
         const columns = [...table.querySelectorAll("colgroup col")];
         const headers = [...table.querySelectorAll("thead tr:first-child th")];
-        const savedWidths = JSON.parse(localStorage.getItem(columnWidthsStorageKey) || "{}");
+        const savedWidths = readJsonStorage(columnWidthsStorageKey, {});
 
         columns.forEach((column, index) => {
           const savedWidth = Number(savedWidths[column.dataset.columnKey]);
@@ -3071,10 +3084,10 @@
       }
 
       function resetDeletePasswordToDefault() {
-        ticketDeletionPassword = "0000";
-        localStorage.setItem(ticketDeletionPasswordStorageKey, "0000");
+        ticketDeletionPassword = "2026";
+        localStorage.setItem(ticketDeletionPasswordStorageKey, "2026");
         document.getElementById("reset-delete-password").value = "";
-        pop("Deletion password reset to 0000.");
+        pop("Your deletion password has been reset contact Osamah for your new password.");
       }
 
       function closeDeleteConfirmation() {

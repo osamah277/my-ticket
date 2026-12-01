@@ -1785,10 +1785,7 @@
           aria-label="Quick search tickets or customers"
           oninput="applyQuickTicketSearch(this.value)"
         >
-        <div class="ticket-tag-options">
-          <button class="btn" type="button" onclick="openTicketSearch()">Search and filter tickets</button>
-          <span class="keyboard-shortcut-hint" title="Shortcut keys">/ search · Ctrl+N new · Ctrl+F filters · Alt+1-4 pages</span>
-        </div>
+        <button class="btn" type="button" onclick="openTicketSearch()">Search and filter tickets</button>
       </div>
       <dialog class="search-dialog" id="ticket-search-dialog" aria-labelledby="ticket-search-title">
         <div class="search-dialog-header">
@@ -4939,42 +4936,6 @@
         const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60 * 1000);
         return localDate.toISOString().slice(0, 16);
       }
-
-      document.addEventListener("keydown", (event) => {
-        if (event.defaultPrevented) return;
-        const target = event.target;
-        const isTyping = target instanceof HTMLInputElement ||
-          target instanceof HTMLTextAreaElement ||
-          target instanceof HTMLSelectElement;
-
-        if (event.key === "Escape") {
-          if (document.querySelector("dialog[open]")) return;
-          return;
-        }
-        if (event.ctrlKey && event.key.toLowerCase() === "n") {
-          event.preventDefault();
-          setActivePage("tickets");
-          document.getElementById("tn")?.focus();
-          return;
-        }
-        if (event.ctrlKey && event.key.toLowerCase() === "f") {
-          event.preventDefault();
-          setActivePage("tickets");
-          openTicketSearch();
-          return;
-        }
-        if (!isTyping && event.key === "/") {
-          event.preventDefault();
-          setActivePage("tickets");
-          document.getElementById("ticket-quick-search")?.focus();
-          return;
-        }
-        if (event.altKey && /^[1-4]$/.test(event.key)) {
-          event.preventDefault();
-          const pages = ["overview", "tickets", "calendar", "settings"];
-          setActivePage(pages[Number(event.key) - 1]);
-        }
-      });
 
       checkResolvedTickets();
       setInterval(checkResolvedTickets, 60 * 1000);

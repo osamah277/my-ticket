@@ -596,8 +596,37 @@
 
       .ticket-tools {
         display: flex;
-        justify-content: flex-end;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
         margin: 10px 0;
+      }
+
+      .ticket-quick-search {
+        width: min(360px, 100%);
+        height: 38px;
+        padding: 8px 10px;
+        border: 1px solid #d3dce6;
+        border-radius: 6px;
+        background: #fff;
+      }
+
+      .ticket-duplicate-hint {
+        min-height: 20px;
+        margin: 6px 0 0;
+        color: #b42318;
+        font-size: 0.82rem;
+      }
+
+      @media (max-width: 600px) {
+        .ticket-tools {
+          align-items: stretch;
+          flex-direction: column;
+        }
+
+        .ticket-quick-search {
+          width: 100%;
+        }
       }
 
       .reminder-calendar {
@@ -1301,6 +1330,75 @@
         background: #35465c;
       }
 
+      .overview-chart-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+      }
+
+      .overview-chart {
+        display: grid;
+        grid-template-rows: auto 180px;
+        gap: 12px;
+      }
+
+      .overview-chart-bars {
+        display: flex;
+        align-items: flex-end;
+        gap: 10px;
+        min-height: 180px;
+        padding-top: 10px;
+        border-bottom: 1px solid #d3dce6;
+      }
+
+      .overview-chart-bar {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        justify-content: flex-end;
+        align-items: center;
+        height: 100%;
+        min-width: 32px;
+        gap: 6px;
+      }
+
+      .overview-chart-bar span {
+        min-height: 16px;
+        font-size: 0.78rem;
+        font-weight: 700;
+      }
+
+      .overview-chart-bar i {
+        display: block;
+        width: min(38px, 70%);
+        min-height: 2px;
+        border-radius: 5px 5px 0 0;
+        background: #4a90e2;
+        font-style: normal;
+      }
+
+      .overview-chart-bar small {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+      }
+
+      .overview-chart-age .overview-chart-bar i {
+        background: #16804a;
+      }
+
+      .dark-mode .overview-chart-bars {
+        border-bottom-color: #3a4351;
+      }
+
+      @media (max-width: 600px) {
+        .overview-chart-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
       @media (max-width: 600px) {
         body {
           margin: 12px;
@@ -1453,6 +1551,16 @@
             <div class="overview-breakdown" id="overview-priority-breakdown"></div>
           </section>
         </div>
+        <div class="overview-chart-grid">
+          <section class="overview-panel overview-chart" aria-labelledby="overview-age-title">
+            <h3 id="overview-age-title">Active ticket age</h3>
+            <div class="overview-chart-bars overview-chart-age" id="overview-age-chart"></div>
+          </section>
+          <section class="overview-panel overview-chart" aria-labelledby="overview-activity-title">
+            <h3 id="overview-activity-title">Updated in the last 7 days</h3>
+            <div class="overview-chart-bars" id="overview-activity-chart"></div>
+          </section>
+        </div>
         <section class="overview-panel" aria-labelledby="overview-recent-title">
           <h3 id="overview-recent-title">Recently updated</h3>
           <div class="overview-recent" id="overview-recent"></div>
@@ -1475,6 +1583,15 @@
                 Color-blind mode: Off
               </button>
             </div>
+          </div>
+          <div>
+            <h3>Notifications</h3>
+            <div class="settings-options">
+              <button type="button" id="browser-notification-toggle" aria-pressed="false" onclick="toggleBrowserNotifications()">
+                Enable reminder notifications
+              </button>
+            </div>
+            <small class="settings-hint">Uses browser notifications for scheduled ticket and note reminders.</small>
           </div>
           <div>
             <h3>Profile</h3>
@@ -1560,7 +1677,8 @@
       <div class="card">
         <h3>Create Ticket</h3>
         <div class="row">
-          <input id="tn" placeholder="Ticket Number (leave blank for auto)">
+          <input id="tn" placeholder="Ticket Number (leave blank for auto)" oninput="checkTicketNumberDuplicate(this.value)">
+          <p class="ticket-duplicate-hint" id="ticket-duplicate-hint" role="status"></p>
           <input id="cn" placeholder="Customer Name">
         </div>
         <input id="ticket-link" type="url" placeholder="Ticket Link (optional, e.g. https://...)">
@@ -1587,6 +1705,14 @@
       </div>
 
       <div class="ticket-tools">
+        <input
+          class="ticket-quick-search"
+          id="ticket-quick-search"
+          type="search"
+          placeholder="Quick search tickets or customers..."
+          aria-label="Quick search tickets or customers"
+          oninput="applyQuickTicketSearch(this.value)"
+        >
         <button class="btn" type="button" onclick="openTicketSearch()">Search and filter tickets</button>
       </div>
       <dialog class="search-dialog" id="ticket-search-dialog" aria-labelledby="ticket-search-title">
@@ -1786,6 +1912,7 @@
       let appliedTicketSearch = {
         ticketNumber: "",
         customer: "",
+        quickText: "",
         lastUpdated: "",
         status: "",
         priority: "",
@@ -2068,7 +2195,7 @@
           const customerColumn = findColumn("customerfullname", "customername", "custmerfullname");
           const statusColumn = findColumn("status", "stats");
           const modifiedColumn = findColumn("lastmodified", "lastupdated", "lastupdate");
-          const knownNumbers = new Set(tickets.map((ticket) => ticket.ticketNumber));
+          const knownNumbers = new Set(tickets.map((ticket) => ticket.ticketNumber.trim().toLowerCase()));
           let importedCount = 0;
           let skippedCount = 0;
           const errors = [];
@@ -2091,7 +2218,7 @@
                   .find((value) => value.toLowerCase() === statusValue.toLowerCase())
               : "Assigned";
 
-            if (!ticketNumber || !priority || !status || knownNumbers.has(ticketNumber)) {
+            if (!ticketNumber || !priority || !status || knownNumbers.has(ticketNumber.trim().toLowerCase())) {
               skippedCount += 1;
               if (!ticketNumber) errors.push(`Row ${rowIndex + 2}: missing DisplayID.`);
               else if (!priority) errors.push(`Row ${rowIndex + 2}: Priority must be High, Medium, or Low.`);
@@ -2127,7 +2254,7 @@
             if (status === "Resolved") ticket.resolvedAt = updatedAtIso;
             if (status === "Closed") ticket.closedAt = updatedAtIso;
             tickets.push(ticket);
-            knownNumbers.add(ticketNumber);
+            knownNumbers.add(ticketNumber.trim().toLowerCase());
             importedCount += 1;
           });
 
@@ -2628,6 +2755,44 @@
         );
         closeOsamahLunchEditor();
         renderCalendar();
+      }
+
+      function updateBrowserNotificationButton() {
+        const button = document.getElementById("browser-notification-toggle");
+        if (!button) return;
+        if (!("Notification" in window)) {
+          button.textContent = "Notifications unavailable";
+          button.disabled = true;
+          button.setAttribute("aria-pressed", "false");
+          return;
+        }
+        const enabled = Notification.permission === "granted";
+        button.textContent = enabled ? "Reminder notifications: On" : "Enable reminder notifications";
+        button.setAttribute("aria-pressed", String(enabled));
+      }
+
+      async function toggleBrowserNotifications() {
+        if (!("Notification" in window)) {
+          pop("Browser notifications are not supported by this browser.");
+          return;
+        }
+        if (Notification.permission === "granted") {
+          pop("Reminder notifications are enabled. Revoke them from your browser settings to turn them off.");
+          return;
+        }
+        if (Notification.permission === "denied") {
+          pop("Notifications are blocked. Allow them in your browser site settings.");
+          updateBrowserNotificationButton();
+          return;
+        }
+        const permission = await Notification.requestPermission();
+        updateBrowserNotificationButton();
+        pop(permission === "granted" ? "Reminder notifications enabled" : "Reminder notifications were not enabled");
+      }
+
+      function sendBrowserNotification(title, body) {
+        if (!("Notification" in window) || Notification.permission !== "granted") return;
+        new Notification(title, { body, tag: "ticket-dashboard-reminder" });
       }
 
       function pop(message, linkedTickets = [], type = "default", occurrenceDate = "") {
@@ -3262,12 +3427,15 @@
         }
         if (dueTickets.length) {
           const ticketNumbers = dueTickets.map((ticket) => ticket.ticketNumber).join(", ");
+          sendBrowserNotification("Ticket reminder", ticketNumbers);
           pop(`Reminder: ${ticketNumbers}`, dueTickets, "ticket-reminder");
         }
         if (dueNoteReminders.length) {
           saveNoteReminders();
           render();
-          pop(`Reminder: ${dueNoteReminders.map((reminder) => reminder.note).join("; ")}`);
+          const noteSummary = dueNoteReminders.map((reminder) => reminder.note).join("; ");
+          sendBrowserNotification("Note reminder", noteSummary);
+          pop(`Reminder: ${noteSummary}`);
         }
       }
 
@@ -3971,6 +4139,7 @@
       }
 
       function clearTicketSearch() {
+        document.getElementById("ticket-quick-search").value = "";
         [
           "filter-ticket-number",
           "filter-customer",
@@ -3982,10 +4151,22 @@
         ].forEach((id) => {
           document.getElementById(id).value = "";
         });
+        appliedTicketSearch = {
+          quickText: "",
+          ticketNumber: "",
+          customer: "",
+          lastUpdated: "",
+          status: "",
+          priority: "",
+          ticketFrom: "",
+          sort: "",
+        };
+        resetTicketList();
       }
 
       function applyTicketSearch() {
         appliedTicketSearch = {
+          quickText: document.getElementByById("ticket-quick-search")?.value.trim().toLowerCase() || "",
           ticketNumber: document.getElementById("filter-ticket-number").value.trim().toLowerCase(),
           customer: document.getElementById("filter-customer").value.trim().toLowerCase(),
           lastUpdated: document.getElementById("filter-last-updated").value,
@@ -4046,6 +4227,18 @@
         return localDateValue === dateValue;
       }
 
+      function applyQuickTicketSearch(value) {
+        appliedTicketSearch.quickText = value.trim().toLowerCase();
+        resetTicketList();
+      }
+
+      function checkTicketNumberDuplicate(value) {
+        const hint = document.getElementById("ticket-duplicate-hint");
+        hint.textContent = value.trim() && hasTicketNumber(value)
+          ? `A ticket named ${value.trim()} already exists.`
+          : "";
+      }
+
       function getVisibleTickets() {
         const visibleTickets = tickets.filter((ticket) =>
           ticket.ticketNumber.toLowerCase().includes(appliedTicketSearch.ticketNumber) &&
@@ -4055,6 +4248,11 @@
           (!appliedTicketSearch.ticketFrom ||
             (ticket.ticketFrom || "").trim().toUpperCase() === appliedTicketSearch.ticketFrom) &&
           matchesLocalDate(ticket.lastUpdateAt, appliedTicketSearch.lastUpdated) &&
+          (!appliedTicketSearch.quickText || [
+            ticket.ticketNumber,
+            ticket.customerName,
+            ticket.shortDescription,
+          ].some((value) => String(value || "").toLowerCase().includes(appliedTicketSearch.quickText))) &&
           matchesCategory(ticket)
         );
 
@@ -4348,6 +4546,57 @@
         renderBreakdown("overview-status-breakdown", statusCounts);
         renderBreakdown("overview-priority-breakdown", priorityCounts);
 
+        const now = Date.now();
+        const activeTickets = tickets.filter((ticket) => !isClosedCategoryStatus(ticket.status));
+        const ageBuckets = [
+          ["Today", 0],
+          ["2-3 days", 0],
+          ["4-7 days", 0],
+          ["8-30 days", 0],
+          ["30+ days", 0],
+        ];
+        activeTickets.forEach((ticket) => {
+          const createdAt = Date.parse(ticket.createdAt);
+          const ageDays = Number.isFinite(createdAt)
+            ? Math.max(0, (now - createdAt) / (24 * 60 * 60 * 1000))
+            : 0;
+          if (ageDays < 1) ageBuckets[0][1] += 1;
+          else if (ageDays < 4) ageBuckets[1][1] += 1;
+          else if (ageDays < 8) ageBuckets[2][1] += 1;
+          else if (ageDays < 31) ageBuckets[3][1] += 1;
+          else ageBuckets[4][1] += 1;
+        });
+        const renderChart = (elementId, counts, labelsOnly) => {
+          const maxCount = Math.max(1, ...counts.map((item) => item[1]));
+          document.getElementById(elementId).innerHTML = counts.map(([label, count]) => `
+            <div class="overview-chart-bar">
+              <span>${count}</span>
+              <i style="height: ${(count / maxCount) * 130}px" aria-label="${escapeAttribute(label)}: ${count} ticket${count === 1 ? "" : "s"}"></i>
+              <small>${escapeHtml(label)}</small>
+              ${labelsOnly ? `<b>${escapeHtml(label)}</b>` : ""}
+            </div>
+          `).join("");
+        };
+        renderChart("overview-age-chart", ageBuckets, true);
+
+        const activityCounts = [];
+        for (let offset = 6; offset >= 0; offset -= 1) {
+          const day = new Date(now);
+          day.setHours(0, 0, 0, 0);
+          day.setDate(day.getDate() - offset);
+          const nextDay = new Date(day);
+          nextDay.setDate(nextDay.getDate() + 1);
+          const count = tickets.filter((ticket) => {
+            const updatedAt = Date.parse(ticket.lastUpdateAt);
+            return Number.isFinite(updatedAt) && updatedAt >= day.getTime() && updatedAt < nextDay.getTime();
+          }).length;
+          activityCounts.push([
+            day.toLocaleDateString(undefined, { weekday: "short" }),
+            count,
+          ]);
+        }
+        renderChart("overview-activity-chart", activityCounts, true);
+
         const recentTickets = [...tickets]
           .sort((left, right) => Date.parse(right.lastUpdateAt) - Date.parse(left.lastUpdateAt))
           .slice(0, 5);
@@ -4397,6 +4646,7 @@
         `Color-blind mode: ${colorBlindMode ? "On" : "Off"}`;
       document.getElementById("color-blind-toggle").setAttribute("aria-pressed", String(colorBlindMode));
       initializeColumnResizing();
+      updateBrowserNotificationButton();
       render();
     </script>
   </body>

@@ -611,11 +611,20 @@
         background: #fff;
       }
 
+      .ticket-number-field {
+        min-width: 0;
+      }
+
+      .ticket-number-field input {
+        margin-bottom: 0;
+      }
+
       .ticket-duplicate-hint {
-        min-height: 20px;
-        margin: 6px 0 0;
+        min-height: 18px;
+        margin: 3px 0 0;
         color: #b42318;
         font-size: 0.82rem;
+        overflow-wrap: anywhere;
       }
 
       @media (max-width: 600px) {
@@ -1677,8 +1686,10 @@
       <div class="card">
         <h3>Create Ticket</h3>
         <div class="row">
-          <input id="tn" placeholder="Ticket Number (leave blank for auto)" oninput="checkTicketNumberDuplicate(this.value)">
-          <p class="ticket-duplicate-hint" id="ticket-duplicate-hint" role="status"></p>
+          <div class="ticket-number-field">
+            <input id="tn" placeholder="Ticket Number (leave blank for auto)" oninput="checkTicketNumberDuplicate(this.value)">
+            <p class="ticket-duplicate-hint" id="ticket-duplicate-hint" role="status"></p>
+          </div>
           <input id="cn" placeholder="Customer Name">
         </div>
         <input id="ticket-link" type="url" placeholder="Ticket Link (optional, e.g. https://...)">

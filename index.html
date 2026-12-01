@@ -1489,10 +1489,23 @@
           </div>
           <div>
             <h3>Reports</h3>
-            <button type="button" title="Choose Save as PDF in the print dialog" onclick="generateWeeklyReport()">
-              Generate weekly PDF report (last 7 days)
-            </button>
-            <small class="settings-hint">Choose “Save as PDF” in the print dialog.</small>
+            <div class="settings-options">
+              <button type="button" title="Choose Save as PDF in the print dialog" onclick="generateWeeklyReport()">
+                Generate weekly PDF report (last 7 days)
+              </button>
+              <button type="button" onclick="exportTicketsToCsv()">Export CSV</button>
+              <button class="btn" type="button" onclick="document.getElementById('csv-file').click()">
+                Import CSV
+              </button>
+              <input
+                id="csv-file"
+                type="file"
+                accept=".csv,text/csv"
+                hidden
+                onchange="importTicketsFromCsv(event)"
+              >
+            </div>
+            <small class="settings-hint">Choose “Save as PDF” in the print dialog for the weekly report.</small>
           </div>
           <section class="settings-danger-zone" aria-label="Ticket deletion">
             <h3>Delete tickets</h3>
@@ -1557,16 +1570,6 @@
       </div>
 
       <div class="ticket-tools">
-        <input
-          id="csv-file"
-          type="file"
-          accept=".csv,text/csv"
-          hidden
-          onchange="importTicketsFromCsv(event)"
-        >
-        <button class="btn" type="button" onclick="document.getElementById('csv-file').click()">
-          Import CSV
-        </button>
         <button class="btn" type="button" onclick="openTicketSearch()">Search and filter tickets</button>
       </div>
       <dialog class="search-dialog" id="ticket-search-dialog" aria-labelledby="ticket-search-title">
@@ -2124,6 +2127,48 @@
         }).finally(() => {
           fileInput.value = "";
         });
+      }
+
+      function exportTicketsToCsv() {
+        const headers = [
+          "DisplayID",
+          "CustomerFullName",
+          "Status",
+          "Priority",
+          "TicketFrom",
+          "Summary",
+          "AssignedDate",
+          "TicketLink",
+          "LastModified",
+        ];
+        const escapeCsvValue = (value) => {
+          const text = value == null ? "" : String(value);
+          return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+        };
+        const rows = [
+          headers,
+          ...tickets.map((ticket) => [
+            ticket.ticketNumber,
+            ticket.customerName,
+            ticket.status,
+            ticket.priority,
+            ticket.ticketFrom,
+            ticket.shortDescription,
+            ticket.assignedDate,
+            ticket.ticketLink,
+            ticket.lastUpdateAt,
+          ]),
+        ];
+        const csv = rows.map((row) => row.map(escapeCsvValue).join(",")).join("\r\n");
+        const blob = new Blob([`\uFEFF${csv}`], { type: "text/csv;charset=utf-8" });
+        const downloadUrl = URL.createObjectURL(blob);
+        const downloadLink = document.createElement("a");
+        downloadLink.href = downloadUrl;
+        downloadLink.download = `tickets-${localDateKey(new Date())}.csv`;
+        document.body.append(downloadLink);
+        downloadLink.click();
+        downloadLink.remove();
+        setTimeout(() => URL.revokeObjectURL(downloadUrl), 0);
       }
 
       function updateTableWidth() {

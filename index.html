@@ -37,40 +37,22 @@
         flex: 0 0 auto;
       }
 
-      .settings-menu {
-        position: relative;
-      }
-
-      .settings-button {
-        padding: 8px 10px;
-        border: 1px solid #d3dce6;
-        border-radius: 6px;
-        color: #333;
-        background: #fff;
-        font-size: 1.25rem;
-        cursor: pointer;
-      }
-
       .settings-panel {
-        position: absolute;
-        top: calc(100% + 6px);
-        right: 0;
-        z-index: 10;
-        min-width: 190px;
-        padding: 8px;
+        display: grid;
+        gap: 12px;
+        max-width: 720px;
+        padding: 20px;
         border: 1px solid #d3dce6;
-        border-radius: 8px;
+        border-radius: 10px;
         background: #fff;
-        box-shadow: 0 4px 16px rgb(0 0 0 / 15%);
       }
 
       .settings-panel button {
-        width: 100%;
         padding: 8px;
-        border: 0;
-        border-radius: 4px;
-        background: transparent;
-        text-align: left;
+        border: 1px solid #d3dce6;
+        border-radius: 6px;
+        color: inherit;
+        background: #fff;
         cursor: pointer;
       }
 
@@ -79,27 +61,52 @@
         background: #e8f2ff;
       }
 
+      .settings-page {
+        display: grid;
+        gap: 12px;
+      }
+
+      .settings-page[hidden] {
+        display: none;
+      }
+
+      .settings-page h2,
+      .settings-page h3,
+      .settings-page p {
+        margin-top: 0;
+      }
+
+      .settings-page h2 {
+        margin-bottom: 0;
+      }
+
+      .settings-options {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
       .settings-hint {
         display: block;
-        padding: 0 8px 8px;
         color: #667085;
         font-size: 0.75rem;
       }
 
       .settings-danger-zone {
-        margin-top: 8px;
-        padding: 8px;
+        display: grid;
+        gap: 8px;
+        max-width: 420px;
+        padding-top: 12px;
         border-top: 1px solid #d3dce6;
       }
 
       .settings-danger-zone p {
-        margin: 4px 0 8px;
+        margin-bottom: 0;
         font-size: 0.8rem;
       }
 
       .settings-panel .settings-danger-zone button.delete-btn {
         width: 100%;
-        margin-top: 6px;
         color: #fff;
         background: #c0392b;
         text-align: center;
@@ -143,7 +150,6 @@
         background: #171b22;
       }
 
-      .dark-mode .settings-button,
       .dark-mode .settings-panel,
       .dark-mode .card,
       .dark-mode .stat,
@@ -162,6 +168,8 @@
 
       .dark-mode .settings-panel button {
         color: #e5e7eb;
+        border-color: #3a4351;
+        background: #242b36;
       }
 
       .dark-mode .settings-hint {
@@ -1380,44 +1388,6 @@
           <img class="page-logo" src="icons/ticket-dashboard.svg" alt="">
           Ticket Dashboard V1
         </h1>
-        <div class="settings-menu">
-          <button
-            class="settings-button"
-            type="button"
-            aria-label="Settings"
-            aria-expanded="false"
-            aria-controls="settings-panel"
-            onclick="toggleSettings()"
-          >&#9881;</button>
-          <div class="settings-panel" id="settings-panel" hidden>
-            <button type="button" id="theme-toggle" aria-pressed="false" onclick="toggleTheme()">
-              ☾ Dark mode
-            </button>
-            <button type="button" id="color-blind-toggle" aria-pressed="false" onclick="toggleColorBlindMode()">
-              Color-blind mode: Off
-            </button>
-            <button type="button" data-profile="osamah" aria-pressed="false" onclick="setProfile('osamah')">
-              Osamah Settings
-            </button>
-            <button type="button" data-profile="steven" aria-pressed="true" onclick="setProfile('steven')">
-              Steven Settings (Default)
-            </button>
-            <button type="button" title="Choose Save as PDF in the print dialog" onclick="generateWeeklyReport()">
-              Generate weekly PDF report (last 7 days)
-            </button>
-            <small class="settings-hint">Choose “Save as PDF” in the print dialog.</small>
-            <section class="settings-danger-zone" aria-label="Ticket deletion">
-              <label for="delete-ticket-number">Ticket number to delete</label>
-              <input id="delete-ticket-number" type="text" placeholder="Enter ticket number">
-              <button type="button" class="delete-btn" onclick="openDeleteConfirmation('one')">
-                Delete Ticket
-              </button>
-              <button type="button" class="delete-btn" onclick="openDeleteConfirmation('all')">
-                Delete All Tickets
-              </button>
-            </section>
-          </div>
-        </div>
       </header>
 
       <dialog class="delete-confirm-dialog" id="delete-confirm-dialog" aria-labelledby="delete-confirm-title">
@@ -1441,6 +1411,9 @@
         </button>
         <button class="page-tab" type="button" aria-pressed="false" onclick="setActivePage('calendar')">
           Calendar
+        </button>
+        <button class="page-tab" type="button" aria-pressed="false" onclick="setActivePage('settings')">
+          Settings
         </button>
       </nav>
 
@@ -1483,6 +1456,55 @@
         <section class="overview-panel" aria-labelledby="overview-recent-title">
           <h3 id="overview-recent-title">Recently updated</h3>
           <div class="overview-recent" id="overview-recent"></div>
+        </section>
+      </section>
+
+      <section class="settings-page" id="settings-page" aria-labelledby="settings-title" hidden>
+        <div>
+          <h2 id="settings-title">Settings</h2>
+          <p>Customize your dashboard and manage ticket data.</p>
+        </div>
+        <section class="settings-panel" id="settings-panel" aria-label="Dashboard settings">
+          <div>
+            <h3>Appearance</h3>
+            <div class="settings-options">
+              <button type="button" id="theme-toggle" aria-pressed="false" onclick="toggleTheme()">
+                ☾ Dark mode
+              </button>
+              <button type="button" id="color-blind-toggle" aria-pressed="false" onclick="toggleColorBlindMode()">
+                Color-blind mode: Off
+              </button>
+            </div>
+          </div>
+          <div>
+            <h3>Profile</h3>
+            <div class="settings-options">
+              <button type="button" data-profile="osamah" aria-pressed="false" onclick="setProfile('osamah')">
+                Osamah Settings
+              </button>
+              <button type="button" data-profile="steven" aria-pressed="true" onclick="setProfile('steven')">
+                Steven Settings (Default)
+              </button>
+            </div>
+          </div>
+          <div>
+            <h3>Reports</h3>
+            <button type="button" title="Choose Save as PDF in the print dialog" onclick="generateWeeklyReport()">
+              Generate weekly PDF report (last 7 days)
+            </button>
+            <small class="settings-hint">Choose “Save as PDF” in the print dialog.</small>
+          </div>
+          <section class="settings-danger-zone" aria-label="Ticket deletion">
+            <h3>Delete tickets</h3>
+            <label for="delete-ticket-number">Ticket number to delete</label>
+            <input id="delete-ticket-number" type="text" placeholder="Enter ticket number">
+            <button type="button" class="delete-btn" onclick="openDeleteConfirmation('one')">
+              Delete Ticket
+            </button>
+            <button type="button" class="delete-btn" onclick="openDeleteConfirmation('all')">
+              Delete All Tickets
+            </button>
+          </section>
         </section>
       </section>
 
@@ -2285,13 +2307,6 @@
 
       save();
 
-      function toggleSettings() {
-        const panel = document.getElementById("settings-panel");
-        const isOpen = panel.hidden;
-        panel.hidden = !isOpen;
-        document.querySelector(".settings-button").setAttribute("aria-expanded", String(isOpen));
-      }
-
       function generateWeeklyReport() {
         const end = new Date();
         const start = new Date(end.getTime() - 7 * 24 * 60 * 60 * 1000);
@@ -2427,8 +2442,6 @@
         if (profile !== "osamah" && profile !== "steven") return;
         activeProfile = profile;
         localStorage.setItem(profileStorageKey, profile);
-        document.getElementById("settings-panel").hidden = true;
-        document.querySelector(".settings-button").setAttribute("aria-expanded", "false");
         render();
       }
 
@@ -3150,11 +3163,12 @@
       }
 
       function setActivePage(page) {
-        if (!["overview", "tickets", "calendar"].includes(page)) return;
+        if (!["overview", "tickets", "calendar", "settings"].includes(page)) return;
         activePage = page;
         document.getElementById("overview-page").hidden = page !== "overview";
         document.getElementById("ticket-page").hidden = page !== "tickets";
         document.getElementById("calendar-page").hidden = page !== "calendar";
+        document.getElementById("settings-page").hidden = page !== "settings";
         document.querySelectorAll(".page-tab").forEach((button) => {
           button.setAttribute("aria-pressed", String(button.textContent.trim().toLowerCase() === page));
         });

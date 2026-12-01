@@ -619,6 +619,67 @@
         margin-bottom: 0;
       }
 
+      .ticket-edit-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px 10px;
+        margin-bottom: 10px;
+      }
+
+      .ticket-edit-grid label {
+        display: grid;
+        gap: 2px;
+        font-size: 0.82rem;
+      }
+
+      .ticket-edit-grid input,
+      .ticket-edit-grid select,
+      .ticket-edit-grid textarea {
+        margin: 0;
+      }
+
+      .ticket-edit-grid .ticket-edit-wide,
+      .ticket-edit-error {
+        grid-column: 1 / -1;
+      }
+
+      .ticket-edit-error {
+        min-height: 18px;
+        margin: 0;
+        color: #b42318;
+        font-size: 0.82rem;
+      }
+
+      .ticket-tag-list,
+      .ticket-tag-options {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .ticket-tag {
+        display: inline-flex;
+        align-items: center;
+        padding: 3px 8px;
+        border-radius: 999px;
+        background: #e8f2ff;
+        color: #1f5f99;
+        font-size: 0.78rem;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+
+      .dark-mode .ticket-tag {
+        background: #35465c;
+        color: #d9ecff;
+      }
+
+      @media (max-width: 600px) {
+        .ticket-edit-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
       .ticket-duplicate-hint {
         min-height: 18px;
         margin: 3px 0 0;
@@ -1724,7 +1785,10 @@
           aria-label="Quick search tickets or customers"
           oninput="applyQuickTicketSearch(this.value)"
         >
-        <button class="btn" type="button" onclick="openTicketSearch()">Search and filter tickets</button>
+        <div class="ticket-tag-options">
+          <button class="btn" type="button" onclick="openTicketSearch()">Search and filter tickets</button>
+          <span class="keyboard-shortcut-hint" title="Shortcut keys">/ search · Ctrl+N new · Ctrl+F filters · Alt+1-4 pages</span>
+        </div>
       </div>
       <dialog class="search-dialog" id="ticket-search-dialog" aria-labelledby="ticket-search-title">
         <div class="search-dialog-header">
@@ -1773,6 +1837,10 @@
               <option value="PS">PS</option>
             </select>
           </label>
+          <label for="filter-tag">
+            Tag
+            <input id="filter-tag" aria-label="Filter by tag" placeholder="Filter by tag...">
+          </label>
           <label for="sort-tickets">
             Sort tickets
             <select id="sort-tickets" aria-label="Sort tickets">
@@ -1786,7 +1854,60 @@
         </div>
         <div class="search-dialog-actions">
           <button class="search-clear" type="button" onclick="clearTicketSearch()">Clear filters</button>
+          <button class="search-clear" type="button" onclick="saveCurrentTicketFilter()">Save filter</button>
           <button class="btn" type="button" onclick="applyTicketSearch()">Done</button>
+        </div>
+        <div id="saved-ticket-filter-list" class="ticket-tag-options"></div>
+      </dialog>
+      <dialog class="search-dialog" id="ticket-editor-dialog" aria-labelledby="ticket-editor-title">
+        <div class="search-dialog-header">
+          <h2 id="ticket-editor-title">Edit Ticket</h2>
+          <button class="search-dialog-close" type="button" aria-label="Close ticket editor" onclick="closeTicketEditor()">&times;</button>
+        </div>
+        <div class="ticket-edit-grid">
+          <label>Ticket number
+            <input id="edit-ticket-number">
+          </label>
+          <label>Customer name
+            <input id="edit-ticket-customer">
+          </label>
+          <label>Ticket source
+            <input id="edit-ticket-from">
+          </label>
+          <label>Assigned date
+            <input id="edit-ticket-assigned-date" type="date">
+          </label>
+          <label>Status
+            <select id="edit-ticket-status">
+              <option>Assigned</option>
+              <option>In Progress</option>
+              <option>Pending</option>
+              <option>Staged</option>
+              <option>Resolved</option>
+              <option>Closed</option>
+            </select>
+          </label>
+          <label>Priority
+            <select id="edit-ticket-priority">
+              <option>High</option>
+              <option>Medium</option>
+              <option>Low</option>
+            </select>
+          </label>
+          <label class="ticket-edit-wide">Ticket link
+            <input id="edit-ticket-link" type="url">
+          </label>
+          <label class="ticket-edit-wide">Short description
+            <textarea id="edit-ticket-description" rows="3"></textarea>
+          </label>
+          <label class="ticket-edit-wide">Tags
+            <input id="edit-ticket-tags" placeholder="Customer, Escalation, Vendor">
+          </label>
+          <p class="ticket-edit-error" id="ticket-edit-error" role="alert"></p>
+        </div>
+        <div class="search-dialog-actions">
+          <button class="search-clear" type="button" onclick="closeTicketEditor()">Cancel</button>
+          <button class="btn" type="button" onclick="saveTicketEditor()">Save Changes</button>
         </div>
       </dialog>
       <div class="table-container">
@@ -1900,6 +2021,7 @@
       const themeStorageKey = "ticket_dashboard_theme";
       const colorBlindStorageKey = "ticket_dashboard_color_blind";
       const columnWidthsStorageKey = "ticket_dashboard_column_widths";
+      const savedFiltersStorageKey = "ticket_dashboard_saved_filters";
       const ticketDeletionPassword = "240926";
       const defaultTicketLink = "https://hicclicc-smartit.ca.onbmc.com/smartit/app/#/ticket-consoleStudio";
       const resolvedClosureInterval = 5 * 24 * 60 * 60 * 1000;
@@ -1920,6 +2042,8 @@
       let colorBlindMode = localStorage.getItem(colorBlindStorageKey) === "on";
       let activeCategory = "All";
       let visibleTicketLimit = ticketPageSize;
+      let savedTicketFilters = JSON.parse(localStorage.getItem(savedFiltersStorageKey) || "[]");
+      if (!Array.isArray(savedTicketFilters)) savedTicketFilters = [];
       let appliedTicketSearch = {
         ticketNumber: "",
         customer: "",
@@ -1928,6 +2052,7 @@
         status: "",
         priority: "",
         ticketFrom: "",
+        tag: "",
         sort: "",
       };
       let notificationQueue = [];
@@ -1941,6 +2066,7 @@
       let draggedCalendarLunchWeekday = -1;
       let editingOsamahLunchWeekday = -1;
       let draggedTicket = null;
+      let editingTicketIndex = -1;
       let pendingTicketDeletion = null;
       let needsTicketMigrationSave = false;
       let tickets = JSON.parse(localStorage.getItem(storageKey) || "[]")
@@ -1955,6 +2081,11 @@
             cleanedTicket.status = "Pending";
             needsTicketMigrationSave = true;
           }
+          if (!Array.isArray(cleanedTicket.tags)) cleanedTicket.tags = [];
+          cleanedTicket.tags = [...new Set(cleanedTicket.tags
+            .filter((tag) => typeof tag === "string")
+            .map((tag) => tag.trim())
+            .filter(Boolean))];
           if (!["High", "Medium", "Low"].includes(cleanedTicket.priority)) {
             cleanedTicket.priority = "Medium";
           }
@@ -2975,6 +3106,101 @@
         pop(`Ticket ${ticketNumber} deleted.`);
       }
 
+      function openTicketEditor(index) {
+        if (isTicketLocked(tickets[index])) return;
+        editingTicketIndex = index;
+        const ticket = tickets[index];
+        document.getElementById("edit-ticket-number").value = ticket.ticketNumber || "";
+        document.getElementById("edit-ticket-customer").value = ticket.customerName || "";
+        document.getElementById("edit-ticket-from").value = ticket.ticketFrom || "";
+        document.getElementById("edit-ticket-assigned-date").value = ticket.assignedDate || "";
+        document.getElementById("edit-ticket-status").value = ticket.status || "Assigned";
+        document.getElementById("edit-ticket-priority").value = ticket.priority || "Medium";
+        document.getElementById("edit-ticket-link").value = ticket.ticketLink || "";
+        document.getElementById("edit-ticket-description").value = ticket.shortDescription || "";
+        document.getElementById("edit-ticket-tags").value = (ticket.tags || []).join(", ");
+        document.getElementById("ticket-edit-error").textContent = "";
+        document.getElementById("ticket-editor-dialog").showModal();
+      }
+
+      function closeTicketEditor() {
+        const dialog = document.getElementById("ticket-editor-dialog");
+        if (dialog.open) dialog.close();
+        editingTicketIndex = -1;
+      }
+
+      function saveTicketEditor() {
+        const ticket = tickets[editingTicketIndex];
+        if (!ticket || isTicketLocked(ticket)) {
+          closeTicketEditor();
+          return;
+        }
+
+        const ticketNumber = document.getElementById("edit-ticket-number").value.trim();
+        const ticketLink = normalizeTicketLink(document.getElementById("edit-ticket-link").value);
+        if (!ticketNumber) {
+          document.getElementById("ticket-edit-error").textContent = "Ticket number is required.";
+          return;
+        }
+        const duplicate = tickets.some((otherTicket, index) =>
+          index !== editingTicketIndex &&
+          (otherTicket.ticketNumber || "").trim().toLowerCase() === ticketNumber.toLowerCase()
+        );
+        if (duplicate) {
+          document.getElementById("ticket-edit-error").textContent = "Another ticket already uses this number.";
+          return;
+        }
+        if (ticketLink === null) {
+          document.getElementById("ticket-edit-error").textContent = "Ticket link must start with http:// or https://.";
+          return;
+        }
+
+        const status = document.getElementById("edit-ticket-status").value;
+        const priority = document.getElementById("edit-ticket-priority").value;
+        const tags = [...new Set(document.getElementById("edit-ticket-tags").value
+          .split(",")
+          .map((tag) => tag.trim())
+          .filter(Boolean))];
+        const changedAt = new Date();
+
+        ticket.ticketNumber = ticketNumber;
+        ticket.customerName = document.getElementById("edit-ticket-customer").value.trim();
+        ticket.ticketFrom = document.getElementById("edit-ticket-from").value.trim();
+        ticket.assignedDate = document.getElementById("edit-ticket-assigned-date").value;
+        ticket.ticketLink = ticketLink;
+        ticket.shortDescription = document.getElementById("edit-ticket-description").value.trim();
+        ticket.priority = priority;
+        ticket.tags = tags;
+
+        if (ticket.status !== status) {
+          ticket.status = status;
+          ticket.notes.push({
+            date: changedAt.toLocaleString(),
+            timestamp: changedAt.getTime(),
+            text: `Status changed to "${status}"`,
+          });
+          if (status === "Resolved") ticket.resolvedAt = changedAt.toISOString();
+          else delete ticket.resolvedAt;
+          if (status === "Closed") ticket.closedAt = changedAt.toISOString();
+          else delete ticket.closedAt;
+          if (isClosedCategoryStatus(status)) {
+            delete ticket.ticketReminderAt;
+            delete ticket.ticketReminderDurationMinutes;
+          }
+        }
+
+        ticket.notes.push({
+          date: changedAt.toLocaleString(),
+          timestamp: changedAt.getTime(),
+          text: "Ticket details updated",
+        });
+        updateLastUpdate(editingTicketIndex);
+        save();
+        closeTicketEditor();
+        render();
+        pop(`Ticket ${ticketNumber} updated`);
+      }
+
       function nextId() {
         let id = tickets.length + 1;
         let ticketNumber = `INC${String(id).padStart(6, "0")}`;
@@ -3056,6 +3282,7 @@
           lastUpdateAt: createdAt.toISOString(),
           lastUpdate: formatLastUpdate(createdAt),
           notes: [],
+          tags: [],
         };
         if (ticket.status === "Resolved") ticket.resolvedAt = createdAt.toISOString();
         if (ticket.status === "Closed") ticket.closedAt = createdAt.toISOString();
@@ -4158,6 +4385,7 @@
           "filter-status",
           "filter-priority",
           "filter-ticket-from",
+          "filter-tag",
           "sort-tickets",
         ].forEach((id) => {
           document.getElementById(id).value = "";
@@ -4170,6 +4398,7 @@
           status: "",
           priority: "",
           ticketFrom: "",
+          tag: "",
           sort: "",
         };
         resetTicketList();
@@ -4184,10 +4413,72 @@
           status: document.getElementById("filter-status").value,
           priority: document.getElementById("filter-priority").value,
           ticketFrom: document.getElementById("filter-ticket-from").value,
+          tag: document.getElementById("filter-tag").value.trim().toLowerCase(),
           sort: document.getElementById("sort-tickets").value,
         };
         closeTicketSearch();
         resetTicketList();
+      }
+
+      function saveCurrentTicketFilter() {
+        const name = window.prompt("Name this filter set:");
+        if (!name?.trim()) return;
+        const filter = {
+          name: name.trim(),
+          quickText: document.getElementById("ticket-quick-search")?.value.trim().toLowerCase() || "",
+          ticketNumber: document.getElementById("filter-ticket-number").value.trim().toLowerCase(),
+          customer: document.getElementById("filter-customer").value.trim().toLowerCase(),
+          lastUpdated: document.getElementById("filter-last-updated").value,
+          status: document.getElementById("filter-status").value,
+          priority: document.getElementById("filter-priority").value,
+          ticketFrom: document.getElementById("filter-ticket-from").value,
+          tag: document.getElementById("filter-tag").value.trim().toLowerCase(),
+          sort: document.getElementById("sort-tickets").value,
+        };
+        savedTicketFilters = savedTicketFilters.filter((saved) => saved.name !== filter.name);
+        savedTicketFilters.push(filter);
+        localStorage.setItem(savedFiltersStorageKey, JSON.stringify(savedTicketFilters));
+        renderSavedTicketFilters();
+        pop(`Saved filter "${filter.name}"`);
+      }
+
+      function loadSavedTicketFilter(index) {
+        const filter = savedTicketFilters[index];
+        if (!filter) return;
+        document.getElementById("ticket-quick-search").value = filter.quickText || "";
+        document.getElementById("filter-ticket-number").value = filter.ticketNumber || "";
+        document.getElementById("filter-customer").value = filter.customer || "";
+        document.getElementById("filter-last-updated").value = filter.lastUpdated || "";
+        document.getElementById("filter-status").value = filter.status || "";
+        document.getElementById("filter-priority").value = filter.priority || "";
+        document.getElementById("filter-ticket-from").value = filter.ticketFrom || "";
+        document.getElementById("filter-tag").value = filter.tag || "";
+        document.getElementById("sort-tickets").value = filter.sort || "";
+        appliedTicketSearch = { ...filter };
+        delete appliedTicketSearch.name;
+        closeTicketSearch();
+        resetTicketList();
+      }
+
+      function deleteSavedTicketFilter(index) {
+        savedTicketFilters.splice(index, 1);
+        localStorage.setItem(savedFiltersStorageKey, JSON.stringify(savedTicketFilters));
+        renderSavedTicketFilters();
+      }
+
+      function renderSavedTicketFilters() {
+        const container = document.getElementById("saved-ticket-filter-list");
+        if (!container) return;
+        container.innerHTML = savedTicketFilters.length
+          ? savedTicketFilters.map((filter, index) => `
+              <button class="ticket-tag" type="button" onclick="loadSavedTicketFilter(${index})">
+                ${escapeHtml(filter.name)}
+              </button>
+              <button class="search-clear" type="button" aria-label="Delete ${escapeAttribute(filter.name)} filter" onclick="deleteSavedTicketFilter(${index})">
+                &times;
+              </button>
+            `).join("")
+          : "";
       }
 
       function resetTicketList() {
@@ -4255,9 +4546,13 @@
           ticket.ticketNumber.toLowerCase().includes(appliedTicketSearch.ticketNumber) &&
           (ticket.customerName || "").toLowerCase().includes(appliedTicketSearch.customer) &&
           (!appliedTicketSearch.status || ticket.status === appliedTicketSearch.status) &&
+          (!appliedTicketSearch.tag || (ticket.tags || []).some((tag) =>
+            String(tag).toLowerCase().includes(appliedTicketSearch.tag))) &&
           (!appliedTicketSearch.priority || ticket.priority === appliedTicketSearch.priority) &&
           (!appliedTicketSearch.ticketFrom ||
             (ticket.ticketFrom || "").trim().toUpperCase() === appliedTicketSearch.ticketFrom) &&
+          (!appliedTicketSearch.tag || (ticket.tags || []).some((tag) =>
+            tag.toLowerCase().includes(appliedTicketSearch.tag))) &&
           matchesLocalDate(ticket.lastUpdateAt, appliedTicketSearch.lastUpdated) &&
           (!appliedTicketSearch.quickText || [
             ticket.ticketNumber,
@@ -4427,6 +4722,10 @@
             <tr id="detail-row-${index}" hidden>
               <td colspan="${activeProfile === "steven" ? 7 : 8}">
                 <div class="detail" id="d${index}">
+                  <button class="search-clear" type="button" onclick="event.stopPropagation(); openTicketEditor(${index})" ${isLocked ? "disabled" : ""}>
+                    Edit Ticket
+                  </button>
+                  ${ticket.tags?.length ? `<div class="ticket-tag-list">${ticket.tags.map((tag) => `<span class="ticket-tag">${escapeHtml(tag)}</span>`).join("")}</div>` : ""}
                   <select onchange="statusChange(${index}, this.value)" ${isLocked ? "disabled" : ""}>
                     <option selected>${ticket.status}</option>
                     <option>Assigned</option>
@@ -4641,6 +4940,42 @@
         return localDate.toISOString().slice(0, 16);
       }
 
+      document.addEventListener("keydown", (event) => {
+        if (event.defaultPrevented) return;
+        const target = event.target;
+        const isTyping = target instanceof HTMLInputElement ||
+          target instanceof HTMLTextAreaElement ||
+          target instanceof HTMLSelectElement;
+
+        if (event.key === "Escape") {
+          if (document.querySelector("dialog[open]")) return;
+          return;
+        }
+        if (event.ctrlKey && event.key.toLowerCase() === "n") {
+          event.preventDefault();
+          setActivePage("tickets");
+          document.getElementById("tn")?.focus();
+          return;
+        }
+        if (event.ctrlKey && event.key.toLowerCase() === "f") {
+          event.preventDefault();
+          setActivePage("tickets");
+          openTicketSearch();
+          return;
+        }
+        if (!isTyping && event.key === "/") {
+          event.preventDefault();
+          setActivePage("tickets");
+          document.getElementById("ticket-quick-search")?.focus();
+          return;
+        }
+        if (event.altKey && /^[1-4]$/.test(event.key)) {
+          event.preventDefault();
+          const pages = ["overview", "tickets", "calendar", "settings"];
+          setActivePage(pages[Number(event.key) - 1]);
+        }
+      });
+
       checkResolvedTickets();
       setInterval(checkResolvedTickets, 60 * 1000);
       checkTicketReminders();
@@ -4657,6 +4992,7 @@
         `Color-blind mode: ${colorBlindMode ? "On" : "Off"}`;
       document.getElementById("color-blind-toggle").setAttribute("aria-pressed", String(colorBlindMode));
       initializeColumnResizing();
+      renderSavedTicketFilters();
       updateBrowserNotificationButton();
       render();
     </script>

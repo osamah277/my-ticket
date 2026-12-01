@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Ticket Dashboard V1</title>
+    <title>Ticket Dashboard</title>
     <meta name="theme-color" content="#2563eb">
     <link rel="icon" type="image/svg+xml" href="icons/ticket-dashboard.svg">
     <style>
@@ -1386,7 +1386,7 @@
       <header class="page-header">
         <h1>
           <img class="page-logo" src="icons/ticket-dashboard.svg" alt="">
-          Ticket Dashboard V1
+          Ticket Dashboard
         </h1>
       </header>
 
@@ -1506,6 +1506,23 @@
               >
             </div>
             <small class="settings-hint">Choose “Save as PDF” in the print dialog for the weekly report.</small>
+          </div>
+          <div>
+            <h3>Backup</h3>
+            <div class="settings-options">
+              <button type="button" onclick="exportDashboardBackup()">Export full backup</button>
+              <button class="btn" type="button" onclick="document.getElementById('dashboard-backup-file').click()">
+                Restore backup
+              </button>
+              <input
+                id="dashboard-backup-file"
+                type="file"
+                accept=".json,application/json"
+                hidden
+                onchange="importDashboardBackup(event)"
+              >
+            </div>
+            <small class="settings-hint">Includes tickets, notes, reminders, calendar settings, appearance, and table widths.</small>
           </div>
           <section class="settings-danger-zone" aria-label="Ticket deletion">
             <h3>Delete tickets</h3>
@@ -2127,6 +2144,81 @@
         }).finally(() => {
           fileInput.value = "";
         });
+      }
+
+      function exportDashboardBackup() {
+        const backupKeys = [];
+        for (let index = 0; index < localStorage.length; index += 1) {
+          const key = localStorage.key(index);
+          if (key === storageKey || key?.startsWith("ticket_dashboard_") || key?.startsWith("ticket_dashboard")) {
+            backupKeys.push(key);
+          }
+        }
+
+        const backup = {
+          format: "my-ticket-dashboard-backup",
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          data: Object.fromEntries(backupKeys.map((key) => [key, localStorage.getItem(key)])),
+        };
+        const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+        const downloadUrl = URL.createObjectURL(blob);
+        const downloadLink = document.createElement("a");
+        downloadLink.href = downloadUrl;
+        downloadLink.download = `ticket-dashboard-backup-${localDateKey(new Date())}.json`;
+        document.body.append(downloadLink);
+        downloadLink.click();
+        downloadLink.remove();
+        setTimeout(() => URL.revokeObjectURL(downloadUrl), 0);
+        pop("Full dashboard backup exported");
+      }
+
+      async function importDashboardBackup(event) {
+        const fileInput = event.currentTarget;
+        const file = fileInput.files?.[0];
+        if (!file) return;
+
+        try {
+          const backup = JSON.parse(await file.text());
+          if (
+            backup?.format !== "my-ticket-dashboard-backup" ||
+            backup?.version !== 1 ||
+            !backup.data ||
+            typeof backup.data !== "object" ||
+            Array.isArray(backup.data)
+          ) {
+            throw new Error("This is not a supported My Ticket dashboard backup.");
+          }
+
+          const entries = Object.entries(backup.data);
+          const invalidEntry = entries.find(([key, value]) =>
+            typeof key !== "string" ||
+            typeof value !== "string" ||
+            (key !== storageKey && !key.startsWith("ticket_dashboard_") && !key.startsWith("ticket_dashboard"))
+          );
+          if (invalidEntry) {
+            throw new Error("The backup contains an unsupported storage key.");
+          }
+
+          if (!window.confirm("Restore this backup? The dashboard's current saved data will be replaced.")) return;
+
+          const existingAppKeys = [];
+          for (let index = 0; index < localStorage.length; index += 1) {
+            const key = localStorage.key(index);
+            if (key === storageKey || key?.startsWith("ticket_dashboard_") || key?.startsWith("ticket_dashboard")) {
+              existingAppKeys.push(key);
+            }
+          }
+          existingAppKeys.forEach((key) => localStorage.removeItem(key));
+          entries.forEach(([key, value]) => localStorage.setItem(key, value));
+
+          pop("Backup restored. Reloading dashboard...");
+          setTimeout(() => window.location.reload(), 300);
+        } catch (error) {
+          pop(`Could not restore backup: ${error.message}`);
+        } finally {
+          fileInput.value = "";
+        }
       }
 
       function exportTicketsToCsv() {

@@ -1760,6 +1760,8 @@
         <input id="ticket-link" type="url" placeholder="Ticket Link (optional, e.g. https://...)">
         <input id="tf" placeholder="Ticket From">
         <input id="sd" placeholder="Short Description">
+        <label for="create-ticket-tags">Tags</label>
+        <input id="create-ticket-tags" placeholder="Customer, Escalation, Vendor">
         <div class="row">
           <input type="date" id="ad">
           <select id="st">
@@ -3312,14 +3314,17 @@
           lastUpdateAt: createdAt.toISOString(),
           lastUpdate: formatLastUpdate(createdAt),
           notes: [],
-          tags: [],
+          tags: [...new Set(document.getElementById("create-ticket-tags").value
+            .split(",")
+            .map((tag) => tag.trim())
+            .filter(Boolean))],
         };
         if (ticket.status === "Resolved") ticket.resolvedAt = createdAt.toISOString();
         if (ticket.status === "Closed") ticket.closedAt = createdAt.toISOString();
 
         tickets.push(ticket);
         save();
-        ["tn", "cn", "ticket-link", "tf", "sd", "ad"].forEach((id) => {
+        ["tn", "cn", "ticket-link", "tf", "sd", "create-ticket-tags", "ad"].forEach((id) => {
           document.getElementById(id).value = "";
         });
         document.getElementById("st").value = "Assigned";
@@ -4436,7 +4441,7 @@
 
       function applyTicketSearch() {
         appliedTicketSearch = {
-          quickText: document.getElementByById("ticket-quick-search")?.value.trim().toLowerCase() || "",
+          quickText: document.getElementById("ticket-quick-search")?.value.trim().toLowerCase() || "",
           ticketNumber: document.getElementById("filter-ticket-number").value.trim().toLowerCase(),
           customer: document.getElementById("filter-customer").value.trim().toLowerCase(),
           lastUpdated: document.getElementById("filter-last-updated").value,

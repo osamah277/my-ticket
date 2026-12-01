@@ -1712,14 +1712,18 @@
             <small class="settings-hint">Includes tickets, notes, reminders, calendar settings, appearance, and table widths.</small>
           </div>
           <section class="settings-danger-zone" aria-label="Ticket deletion">
-            <h3>Delete tickets</h3>
-            <label for="delete-ticket-number">Ticket number to delete</label>
-            <input id="delete-ticket-number" type="text" placeholder="Enter ticket number">
-            <button type="button" class="delete-btn" onclick="openDeleteConfirmation('one')">
-              Delete Ticket
-            </button>
+            <h3>Ticket deletion</h3>
             <button type="button" class="delete-btn" onclick="openDeleteConfirmation('all')">
               Delete All Tickets
+            </button>
+            <h3>Deletion password</h3>
+            <label for="reset-delete-password">New deletion password</label>
+            <input id="reset-delete-password" type="password" autocomplete="new-password" placeholder="Enter new password">
+            <button type="button" onclick="resetDeletePassword()">
+              Change Deletion Password
+            </button>
+            <button type="button" class="delete-btn" onclick="resetDeletePasswordToDefault()">
+              Reset Password to 0000
             </button>
           </section>
         </section>
@@ -2009,7 +2013,6 @@
     </main>
 
     <script>
-      localStorage.removeItem("ticket_dashboard_delete_password");
       const storageKey = "tickets_v4";
       const noteReminderStorageKey = "ticket_dashboard_note_reminders";
       const calendarLocationStorageKey = "ticket_dashboard_calendar_locations";
@@ -2019,7 +2022,8 @@
       const colorBlindStorageKey = "ticket_dashboard_color_blind";
       const columnWidthsStorageKey = "ticket_dashboard_column_widths";
       const savedFiltersStorageKey = "ticket_dashboard_saved_filters";
-      const ticketDeletionPassword = "240926";
+      const ticketDeletionPasswordStorageKey = "ticket_dashboard_delete_password";
+      let ticketDeletionPassword = localStorage.getItem(ticketDeletionPasswordStorageKey) || "0000";
       const defaultTicketLink = "https://hicclicc-smartit.ca.onbmc.com/smartit/app/#/ticket-consoleStudio";
       const resolvedClosureInterval = 5 * 24 * 60 * 60 * 1000;
       const defaultReminderDurationMinutes = 30;
@@ -3024,7 +3028,7 @@
         previousFocus = null;
       }
 
-      function openDeleteConfirmation(type) {
+      function openDeleteConfirmation(type, ticketIndex) {
         if (type === "all") {
           if (tickets.length === 0) {
             pop("There are no tickets to delete.");
@@ -3035,15 +3039,12 @@
           document.getElementById("delete-confirm-description").textContent =
             `This will permanently delete all ${tickets.length} tickets.`;
         } else {
-          const ticketNumber = document.getElementById("delete-ticket-number").value.trim();
-          if (!ticketNumber) {
-            pop("Enter a ticket number to delete.");
+          const ticket = tickets[ticketIndex];
+          if (!ticket) {
+            pop("That ticket no longer exists.");
             return;
           }
-          if (!tickets.some((ticket) => ticket.ticketNumber === ticketNumber)) {
-            pop(`Ticket ${ticketNumber} was not found.`);
-            return;
-          }
+          const ticketNumber = ticket.ticketNumber;
           pendingTicketDeletion = { type: "one", ticketNumber };
           document.getElementById("delete-confirm-title").textContent = "Delete Ticket";
           document.getElementById("delete-confirm-description").textContent =
@@ -3053,6 +3054,27 @@
         document.getElementById("delete-confirm-password").value = "";
         document.getElementById("delete-confirm-error").textContent = "";
         document.getElementById("delete-confirm-dialog").showModal();
+      }
+
+      function resetDeletePassword() {
+        const passwordInput = document.getElementById("reset-delete-password");
+        const password = passwordInput.value.trim();
+        if (!password) {
+          pop("Enter a new deletion password.");
+          passwordInput.focus();
+          return;
+        }
+        ticketDeletionPassword = password;
+        localStorage.setItem(ticketDeletionPasswordStorageKey, password);
+        passwordInput.value = "";
+        pop("Deletion password changed.");
+      }
+
+      function resetDeletePasswordToDefault() {
+        ticketDeletionPassword = "0000";
+        localStorage.setItem(ticketDeletionPasswordStorageKey, "0000");
+        document.getElementById("reset-delete-password").value = "";
+        pop("Deletion password reset to 0000.");
       }
 
       function closeDeleteConfirmation() {
@@ -3080,7 +3102,6 @@
           save();
           render();
           closeDeleteConfirmation();
-          document.getElementById("delete-ticket-number").value = "";
           pop("All tickets deleted.");
           return;
         }
@@ -3099,7 +3120,6 @@
         save();
         render();
         closeDeleteConfirmation();
-        document.getElementById("delete-ticket-number").value = "";
         pop(`Ticket ${ticketNumber} deleted.`);
       }
 
@@ -4719,9 +4739,14 @@
             <tr id="detail-row-${index}" hidden>
               <td colspan="${activeProfile === "steven" ? 7 : 8}">
                 <div class="detail" id="d${index}">
-                  <button class="search-clear" type="button" onclick="event.stopPropagation(); openTicketEditor(${index})" ${isLocked ? "disabled" : ""}>
-                    Edit Ticket
-                  </button>
+                  <div class="ticket-tag-options">
+                    <button class="search-clear" type="button" onclick="event.stopPropagation(); openTicketEditor(${index})" ${isLocked ? "disabled" : ""}>
+                      Edit Ticket
+                    </button>
+                    <button class="delete-btn" type="button" onclick="event.stopPropagation(); openDeleteConfirmation('one', ${index})">
+                      Delete Ticket
+                    </button>
+                  </div>
                   ${ticket.tags?.length ? `<div class="ticket-tag-list">${ticket.tags.map((tag) => `<span class="ticket-tag">${escapeHtml(tag)}</span>`).join("")}</div>` : ""}
                   <select onchange="statusChange(${index}, this.value)" ${isLocked ? "disabled" : ""}>
                     <option selected>${ticket.status}</option>

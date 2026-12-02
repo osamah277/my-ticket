@@ -2075,8 +2075,8 @@
         <hr>
         <div class="sync-account-status" id="sync-account-status" aria-live="polite"></div>
         <form id="sync-auth-form">
-          <label for="sync-username">Username</label>
-          <input id="sync-username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32" required>
+          <label for="sync-email">Email address</label>
+          <input id="sync-email" type="email" autocomplete="email" required>
           <label id="sync-password-label" for="sync-password">Password</label>
           <input id="sync-password" type="password" autocomplete="current-password" minlength="12" required>
           <div class="sync-workspace-actions">
@@ -4371,19 +4371,19 @@
         document.getElementById("sync-auth-form").hidden = false;
         document.getElementById("sync-sign-in-button").hidden = Boolean(syncUser);
         document.getElementById("sync-sign-out-button").hidden = !syncUser;
-        document.getElementById("sync-username").disabled = Boolean(syncUser);
+        document.getElementById("sync-email").disabled = Boolean(syncUser);
         document.getElementById("sync-password").disabled = Boolean(syncUser);
         document.getElementById("sync-password-label").hidden = Boolean(syncUser);
         document.getElementById("sync-password").hidden = Boolean(syncUser);
         if (syncUser) document.getElementById("sync-password").value = "";
         document.getElementById("sync-account-panel").hidden = false;
-        document.getElementById("sync-username").value = syncUser?.user_metadata?.username || "";
+        document.getElementById("sync-email").value = syncUser?.email || "";
         if (!syncUser) {
           clearSyncWorkspace();
           setSyncStatus("Sign in");
           return;
         }
-        setSyncStatus(`Signed in as ${syncUser.user_metadata?.username || "your account"}`);
+        setSyncStatus(`Signed in as ${syncUser.email || "your account"}`);
         await loadSyncWorkspaces();
       }
 
@@ -4391,22 +4391,11 @@
         event.preventDefault();
         if (!supabaseClient) return;
         setSyncError("");
-        const { data, error } = await supabaseClient.functions.invoke("username-auth", {
-          body: {
-            action: "login",
-            username: document.getElementById("sync-username").value.trim(),
-            password: document.getElementById("sync-password").value,
-          },
+        const { error } = await supabaseClient.auth.signInWithPassword({
+          email: document.getElementById("sync-email").value.trim(),
+          password: document.getElementById("sync-password").value,
         });
-        if (error || !data?.access_token || !data?.refresh_token) {
-          setSyncError("Sign-in failed. Check your username and password, then try again.");
-          return;
-        }
-        const { error: sessionError } = await supabaseClient.auth.setSession({
-          access_token: data.access_token,
-          refresh_token: data.refresh_token,
-        });
-        if (sessionError) setSyncError(`Sign-in failed: ${sessionError.message}`);
+        if (error) setSyncError(`Sign-in failed: ${error.message}`);
       }
 
       async function signOutOfSync() {

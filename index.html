@@ -2664,6 +2664,8 @@
       let supabaseClient = null;
       let syncUser = null;
       let clerkInstance = null;
+      let clerkLoadPromise = null;
+      let clerkListenerAttached = false;
       let activeSyncWorkspace = null;
       let syncRealtimeChannel = null;
       let calendarDate = new Date();
@@ -4352,27 +4354,13 @@
       }
 
       async function initializeClerk() {
-        if (!window.Clerk) {
-          setSyncError("Clerk could not load. Check the Clerk domain/DNS configuration and reload the page.");
-          return;
-        }
-        document.getElementById("sync-account-panel").hidden = false;
-        if (clerkInstance) {
-          handleClerkState({
-            session: clerkInstance.session,
-            user: clerkInstance.user,
-          });
-          return;
-        }
         try {
-          if (!window.__internal_ClerkUICtor) {
-            throw new Error("The Clerk UI bundle did not initialize.");
+          await ensureClerkLoaded();
+          document.getElementById("sync-account-panel").hidden = false;
+          if (!clerkListenerAttached) {
+            clerkInstance.addListener(handleClerkState);
+            clerkListenerAttached = true;
           }
-          await window.Clerk.load({
-            ui: { ClerkUI: window.__internal_ClerkUICtor },
-          });
-          clerkInstance = window.Clerk;
-          clerkInstance.addListener(handleClerkState);
           handleClerkState({
             session: clerkInstance.session,
             user: clerkInstance.user,
@@ -4380,6 +4368,37 @@
         } catch (error) {
           setSyncError(`Could not initialize Clerk: ${error.message}`);
         }
+      }
+
+      function ensureClerkLoaded() {
+        if (clerkInstance?.loaded) return Promise.resolve(clerkInstance);
+        if (!clerkLoadPromise) {
+          clerkLoadPromise = new Promise((resolve) => {
+            if (document.readyState === "complete") {
+              resolve();
+              return;
+            }
+            window.addEventListener("load", resolve, { once: true });
+          })
+            .then(async () => {
+              if (!window.Clerk) {
+                throw new Error("Clerk could not load. Check the Clerk domain/DNS configuration and reload the page.");
+              }
+              if (!window.__internal_ClerkUICtor) {
+                throw new Error("The Clerk UI bundle did not initialize.");
+              }
+              await window.Clerk.load({
+                ui: { ClerkUI: window.__internal_ClerkUICtor },
+              });
+              clerkInstance = window.Clerk;
+              return clerkInstance;
+            })
+            .catch((error) => {
+              clerkLoadPromise = null;
+              throw error;
+            });
+        }
+        return clerkLoadPromise;
       }
 
       function handleClerkState({ session, user }) {
@@ -6020,7 +6039,11 @@
       renderSavedTicketFilters();
       updateBrowserNotificationButton();
       render();
-      initializeClerk();
+      window.addEventListener("load", () => {
+        ensureClerkLoaded().catch((error) => {
+          setSyncError(`Could not initialize Clerk: ${error.message}`);
+        });
+      }, { once: true });
     </script>
   </body>
 </html>

@@ -1614,6 +1614,16 @@
         gap: 16px;
       }
 
+      .signed-in-user {
+        color: #475467;
+        font-size: 0.76rem;
+        font-weight: 650;
+      }
+
+      .tablet-status-actions .signed-in-user {
+        color: #fff;
+      }
+
       .tablet-sync-button {
         padding: 7px 11px;
         border: 1px solid rgb(255 255 255 / 28%);
@@ -2018,6 +2028,7 @@
         <div class="tablet-status-bar">
           <span class="tablet-status-brand">MY SPACE</span>
           <div class="tablet-status-actions">
+            <span class="signed-in-user" id="tablet-user-status" hidden></span>
             <span id="tablet-clock" aria-label="Current time"></span>
             <button class="tablet-sync-button" id="tablet-sync-button" type="button" onclick="openSyncDialog()">
               Sign in
@@ -2107,6 +2118,7 @@
           Ticket Dashboard
         </h1>
         <div class="app-content-header-actions">
+          <span class="signed-in-user" id="dashboard-user-status" hidden></span>
           <button class="app-home-button" type="button" onclick="returnToLauncher()">⌂ Home</button>
         </div>
       </header>
@@ -4413,6 +4425,14 @@
         document.getElementById("sync-sign-out-button").hidden = !session || !user;
         document.getElementById("sync-workspace-panel").hidden = true;
         document.getElementById("clerk-sign-in").hidden = Boolean(session && user);
+        const signedInAs = syncUser
+          ? `Signed in as ${syncUser.username ? `@${syncUser.username}` : syncUser.email || "your account"}`
+          : "";
+        ["tablet-user-status", "dashboard-user-status"].forEach((id) => {
+          const element = document.getElementById(id);
+          element.textContent = signedInAs;
+          element.hidden = !syncUser;
+        });
 
         if (!session || !user) {
           clearSyncWorkspace();
@@ -6041,9 +6061,7 @@
       updateBrowserNotificationButton();
       render();
       window.addEventListener("load", () => {
-        ensureClerkLoaded().catch((error) => {
-          setSyncError(`Could not initialize Clerk: ${error.message}`);
-        });
+        initializeClerk();
       }, { once: true });
     </script>
   </body>

@@ -4365,6 +4365,10 @@
         document.getElementById("sync-dialog").close();
       }
 
+      function getCurrentAppUrl() {
+        return new URL(window.location.pathname, window.location.origin).href;
+      }
+
       async function initializeClerk() {
         try {
           await ensureClerkLoaded();
@@ -4439,7 +4443,7 @@
           setSyncStatus("Sign in with your Clerk username");
           if (!document.getElementById("clerk-sign-in").dataset.mounted) {
             clerkInstance.mountSignIn(document.getElementById("clerk-sign-in"), {
-              forceRedirectUrl: new URL(window.location.pathname, window.location.origin).href,
+              forceRedirectUrl: getCurrentAppUrl(),
               appearance: {
                 variables: {
                   colorPrimary: "#315dad",
@@ -4482,7 +4486,7 @@
         if (!clerkInstance) return;
         setSyncError("");
         try {
-          await clerkInstance.signOut();
+          await clerkInstance.signOut({ redirectUrl: getCurrentAppUrl() });
         } catch (error) {
           setSyncError(`Sign-out failed: ${error.message}`);
         }

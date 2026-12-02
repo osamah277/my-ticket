@@ -1911,18 +1911,6 @@
         background: #315dad;
       }
 
-      .sync-invite-code {
-        padding: 10px;
-        border: 1px dashed #8ca0ba;
-        border-radius: 8px;
-        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-        font-size: 1.1rem;
-        font-weight: 700;
-        letter-spacing: 0.12em;
-        text-align: center;
-        user-select: all;
-      }
-
       .dark-mode .sync-account-status {
         color: #e5e7eb;
         background: #303a49;
@@ -2032,7 +2020,7 @@
           <div class="tablet-status-actions">
             <span id="tablet-clock" aria-label="Current time"></span>
             <button class="tablet-sync-button" id="tablet-sync-button" type="button" onclick="openSyncDialog()">
-              Set up sharing
+              Sign in
             </button>
           </div>
         </div>
@@ -2081,18 +2069,8 @@
       </form>
     </dialog>
     <dialog class="app-editor-dialog sync-dialog" id="sync-dialog" aria-labelledby="sync-title">
-      <h2 id="sync-title">Share your apps</h2>
-      <p>Connect Supabase, sign in, then create a shared space or join one with an invite code.</p>
-      <form id="sync-config-form">
-        <label for="supabase-url">Supabase project URL</label>
-        <input id="supabase-url" type="url" placeholder="https://your-project.supabase.co" required>
-        <label for="supabase-key">Supabase publishable key</label>
-        <input id="supabase-key" type="password" autocomplete="off" placeholder="sb_publishable_..." required>
-        <p>Use the project’s publishable (or legacy anon) key only. Never enter a service-role or secret key here.</p>
-        <div class="sync-workspace-actions">
-          <button type="submit">Connect</button>
-        </div>
-      </form>
+      <h2 id="sync-title">Sign in to your apps</h2>
+      <p>Your administrator creates your account and shared space. Sign in to see your shared websites.</p>
       <section id="sync-account-panel" hidden>
         <hr>
         <div class="sync-account-status" id="sync-account-status" aria-live="polite"></div>
@@ -2103,7 +2081,6 @@
           <input id="sync-password" type="password" autocomplete="current-password" minlength="8" required>
           <div class="sync-workspace-actions">
             <button id="sync-sign-in-button" type="submit">Sign in</button>
-            <button id="sync-sign-up-button" type="button" onclick="signUpForSync()">Create account</button>
             <button id="sync-sign-out-button" type="button" onclick="signOutOfSync()" hidden>Sign out</button>
           </div>
         </form>
@@ -2111,19 +2088,9 @@
           <hr>
           <label for="sync-workspace-select">Shared space</label>
           <select id="sync-workspace-select" onchange="selectSyncWorkspace(this.value)"></select>
-          <p id="sync-invite-code" class="sync-invite-code" hidden></p>
-          <div class="sync-workspace-actions">
-            <button type="button" onclick="createSyncWorkspace()">Create shared space</button>
-            <button type="button" onclick="showJoinWorkspaceForm()">Join with invite code</button>
-            <button type="button" onclick="copySyncInviteCode()" id="copy-invite-button" hidden>Copy invite code</button>
+          <div class="sync-workspace-actions" id="sync-workspace-admin-actions">
+            <button type="button" onclick="createSyncWorkspace()">Set up shared apps</button>
           </div>
-          <form id="sync-join-form" hidden>
-            <label for="sync-join-code">Invite code</label>
-            <input id="sync-join-code" maxlength="16" autocomplete="off" placeholder="Enter your friend’s code" required>
-            <div class="sync-workspace-actions">
-              <button type="submit">Join shared space</button>
-            </div>
-          </form>
         </section>
       </section>
       <p class="app-editor-error" id="sync-error" role="alert"></p>
@@ -2612,8 +2579,11 @@
       const columnWidthsStorageKey = "ticket_dashboard_column_widths";
       const savedFiltersStorageKey = "ticket_dashboard_saved_filters";
       const websiteAppsStorageKey = "website_launcher_apps";
-      const supabaseConfigStorageKey = "website_launcher_supabase_config";
       const syncWorkspaceStorageKey = "website_launcher_workspace_id";
+      const supabaseProjectConfig = {
+        url: "https://qyhrqvmmkpxopyuornom.supabase.co",
+        key: "sb_publishable_M7B29L0fZRJv3HJi1mpZJA_D2cj5aw3",
+      };
       const ticketDeletionPasswordStorageKey = "ticket_dashboard_delete_password";
       let ticketDeletionPassword = localStorage.getItem(ticketDeletionPasswordStorageKey) || "0000";
       const defaultTicketLink = "https://hicclicc-smartit.ca.onbmc.com/smartit/app/#/ticket-consoleStudio";
@@ -2675,11 +2645,9 @@
         .filter((app) => app.id && app.name && app.url);
       let localWebsiteApps = websiteApps.map((app) => ({ ...app }));
       let supabaseClient = null;
-      let supabaseAuthSubscription = null;
       let syncUser = null;
       let activeSyncWorkspace = null;
       let syncRealtimeChannel = null;
-      let syncInviteCode = "";
       let calendarDate = new Date();
       let draggedCalendarReminderIndex = -1;
       let draggedCalendarNoteReminderIndex = -1;
@@ -4349,20 +4317,6 @@
         document.getElementById("sync-error").textContent = message;
       }
 
-      function isSupabaseSecretKey(key) {
-        const normalizedKey = key.toLowerCase();
-        if (normalizedKey.includes("service_role") || normalizedKey.startsWith("sb_secret_")) return true;
-        const payload = key.split(".")[1];
-        if (!payload) return false;
-        try {
-          const base64 = payload.replace(/-/g, "+").replace(/_/g, "/");
-          const claims = JSON.parse(atob(base64.padEnd(base64.length + (4 - base64.length % 4) % 4, "=")));
-          return claims.role === "service_role";
-        } catch {
-          return false;
-        }
-      }
-
       function setSyncStatus(message) {
         document.getElementById("sync-account-status").textContent = message;
         const button = document.getElementById("tablet-sync-button");
@@ -4372,10 +4326,7 @@
       function openSyncDialog() {
         setSyncError("");
         document.getElementById("sync-dialog").showModal();
-        const config = readJsonStorage(supabaseConfigStorageKey, {});
-        document.getElementById("supabase-url").value = config.url || "";
-        document.getElementById("supabase-key").value = config.key || "";
-        if (config.url && config.key && !supabaseClient) initializeSupabase(config);
+        if (!supabaseClient) initializeSupabase(supabaseProjectConfig);
       }
 
       function closeSyncDialog() {
@@ -4391,13 +4342,9 @@
         try {
           const projectUrl = new URL(config.url);
           if (projectUrl.protocol !== "https:") throw new Error("The project URL must use HTTPS.");
-          if (!config.key || isSupabaseSecretKey(config.key)) {
-            throw new Error("Enter a publishable or legacy anon key, never a service-role key.");
-          }
           supabaseClient = window.supabase.createClient(projectUrl.origin, config.key);
-          document.getElementById("sync-config-form").hidden = false;
           document.getElementById("sync-account-panel").hidden = false;
-          supabaseAuthSubscription = supabaseClient.auth.onAuthStateChange((_event, session) => {
+          supabaseClient.auth.onAuthStateChange((_event, session) => {
             Promise.resolve().then(() => handleSyncSession(session)).catch((error) => {
               setSyncError(`Could not load your shared spaces: ${error.message}`);
             });
@@ -4417,44 +4364,12 @@
         }
       }
 
-      async function saveSupabaseConfig(event) {
-        event.preventDefault();
-        const url = document.getElementById("supabase-url").value.trim();
-        const key = document.getElementById("supabase-key").value.trim();
-        try {
-          const parsedUrl = new URL(url);
-          if (parsedUrl.protocol !== "https:") throw new Error("The project URL must use HTTPS.");
-          if (!key || isSupabaseSecretKey(key)) {
-            throw new Error("Use a publishable or legacy anon key, never a service-role key.");
-          }
-          const config = { url: parsedUrl.origin, key };
-          localStorage.setItem(supabaseConfigStorageKey, JSON.stringify(config));
-          if (supabaseClient && syncRealtimeChannel) {
-            await supabaseClient.removeChannel(syncRealtimeChannel);
-          }
-          supabaseAuthSubscription?.data?.subscription?.unsubscribe();
-          supabaseAuthSubscription = null;
-          syncRealtimeChannel = null;
-          syncUser = null;
-          activeSyncWorkspace = null;
-          syncInviteCode = "";
-          localStorage.removeItem(syncWorkspaceStorageKey);
-          websiteApps = localWebsiteApps.map((app) => ({ ...app }));
-          renderWebsiteApps();
-          supabaseClient = null;
-          await initializeSupabase(config);
-        } catch (error) {
-          setSyncError(error.message);
-        }
-      }
-
       async function handleSyncSession(session) {
         const previousUserId = syncUser?.id;
         syncUser = session?.user || null;
         if (previousUserId && previousUserId !== syncUser?.id) clearSyncWorkspace();
         document.getElementById("sync-auth-form").hidden = false;
         document.getElementById("sync-sign-in-button").hidden = Boolean(syncUser);
-        document.getElementById("sync-sign-up-button").hidden = Boolean(syncUser);
         document.getElementById("sync-sign-out-button").hidden = !syncUser;
         document.getElementById("sync-email").disabled = Boolean(syncUser);
         document.getElementById("sync-password").disabled = Boolean(syncUser);
@@ -4465,7 +4380,7 @@
         document.getElementById("sync-email").value = syncUser?.email || "";
         if (!syncUser) {
           clearSyncWorkspace();
-          setSyncStatus(supabaseClient ? "Sign in to share" : "Set up sharing");
+          setSyncStatus("Sign in");
           return;
         }
         setSyncStatus(`Signed in as ${syncUser.email || "your account"}`);
@@ -4483,21 +4398,6 @@
         if (error) setSyncError(`Sign-in failed: ${error.message}`);
       }
 
-      async function signUpForSync() {
-        if (!supabaseClient) return;
-        if (!document.getElementById("sync-auth-form").reportValidity()) return;
-        setSyncError("");
-        const { data, error } = await supabaseClient.auth.signUp({
-          email: document.getElementById("sync-email").value.trim(),
-          password: document.getElementById("sync-password").value,
-        });
-        if (error) {
-          setSyncError(`Account creation failed: ${error.message}`);
-        } else if (!data.session) {
-          setSyncStatus("Check your email to confirm your new account, then sign in.");
-        }
-      }
-
       async function signOutOfSync() {
         if (!supabaseClient) return;
         const { error } = await supabaseClient.auth.signOut();
@@ -4508,16 +4408,12 @@
         if (syncRealtimeChannel) supabaseClient?.removeChannel(syncRealtimeChannel);
         syncRealtimeChannel = null;
         activeSyncWorkspace = null;
-        syncInviteCode = "";
         document.getElementById("sync-workspace-panel").hidden = true;
-        document.getElementById("sync-invite-code").hidden = true;
-        document.getElementById("copy-invite-button").hidden = true;
-        document.getElementById("sync-join-form").hidden = true;
         localStorage.removeItem(syncWorkspaceStorageKey);
         websiteApps = localWebsiteApps.map((app) => ({ ...app }));
         renderWebsiteApps();
         document.getElementById("tablet-sync-button").textContent =
-          syncUser ? "Choose a shared space" : supabaseClient ? "Sign in to share" : "Set up sharing";
+          syncUser ? "Set up shared apps" : "Sign in";
       }
 
       async function loadSyncWorkspaces() {
@@ -4537,9 +4433,11 @@
         if (!data?.length) {
           clearSyncWorkspace();
           panel.hidden = false;
-          setSyncStatus("Create or join a shared space");
+          document.getElementById("sync-workspace-admin-actions").hidden = false;
+          setSyncStatus("Create the shared space once");
           return;
         }
+        document.getElementById("sync-workspace-admin-actions").hidden = true;
         const requestedId = localStorage.getItem(syncWorkspaceStorageKey);
         const workspace = data.find((item) => item.id === requestedId) || data[0];
         select.value = workspace.id;
@@ -4548,21 +4446,10 @@
 
       async function selectSyncWorkspace(workspaceId) {
         if (!supabaseClient || !workspaceId) return;
-        const { data, error } = await supabaseClient.rpc("get_launcher_invite_code", {
-          target_workspace_id: workspaceId,
-        });
-        if (error) {
-          setSyncError(`Could not load the invite code: ${error.message}`);
-          return;
-        }
         const select = document.getElementById("sync-workspace-select");
         const workspaceName = select.selectedOptions[0]?.textContent || "Shared space";
         activeSyncWorkspace = { id: workspaceId, name: workspaceName };
-        syncInviteCode = data;
         localStorage.setItem(syncWorkspaceStorageKey, workspaceId);
-        document.getElementById("sync-invite-code").textContent = `Invite code: ${syncInviteCode}`;
-        document.getElementById("sync-invite-code").hidden = false;
-        document.getElementById("copy-invite-button").hidden = false;
         setSyncStatus(`Shared: ${workspaceName}`);
         try {
           await loadCloudWebsiteApps();
@@ -4607,12 +4494,10 @@
 
       async function createSyncWorkspace() {
         if (!supabaseClient || !syncUser) return;
-        const name = window.prompt("Name your shared space:", "My shared apps")?.trim();
-        if (!name) return;
         setSyncError("");
         try {
           const { data, error } = await supabaseClient.rpc("create_launcher_workspace", {
-            workspace_name: name.slice(0, 60),
+            workspace_name: "Shared apps",
           });
           if (error) {
             setSyncError(`Could not create the shared space: ${error.message}`);
@@ -4626,8 +4511,6 @@
           await loadSyncWorkspaces();
           document.getElementById("sync-workspace-select").value = data.id;
           await selectSyncWorkspace(data.id);
-          syncInviteCode = data.invite_code;
-          document.getElementById("sync-invite-code").textContent = `Invite code: ${syncInviteCode}`;
           if (appsToShare.length && websiteApps.length === 0) {
             const { error: insertError } = await supabaseClient.from("launcher_apps").insert(appsToShare);
             if (insertError) {
@@ -4640,43 +4523,6 @@
           }
         } catch (error) {
           setSyncError(`Could not finish creating the shared space: ${error.message}`);
-        }
-      }
-
-      function showJoinWorkspaceForm() {
-        document.getElementById("sync-join-form").hidden = false;
-        document.getElementById("sync-join-code").focus();
-      }
-
-      async function joinSyncWorkspace(event) {
-        event.preventDefault();
-        if (!supabaseClient || !syncUser) return;
-        setSyncError("");
-        const inviteCode = document.getElementById("sync-join-code").value.trim();
-        try {
-          const { data, error } = await supabaseClient.rpc("join_launcher_workspace", {
-            invite_code_input: inviteCode,
-          });
-          if (error) {
-            setSyncError(`Could not join the shared space: ${error.message}`);
-            return;
-          }
-          localStorage.setItem(syncWorkspaceStorageKey, data.id);
-          await loadSyncWorkspaces();
-          document.getElementById("sync-join-form").reset();
-          document.getElementById("sync-join-form").hidden = true;
-        } catch (error) {
-          setSyncError(`Could not join the shared space: ${error.message}`);
-        }
-      }
-
-      async function copySyncInviteCode() {
-        if (!syncInviteCode) return;
-        try {
-          await navigator.clipboard.writeText(syncInviteCode);
-          setSyncError("Invite code copied. Send it to the person you want to share with.");
-        } catch (error) {
-          setSyncError(`Could not copy the invite code: ${error.message}`);
         }
       }
 
@@ -6083,9 +5929,7 @@
       updateTabletClock();
       setInterval(updateTabletClock, 60 * 1000);
       document.getElementById("app-editor-form").addEventListener("submit", saveWebsiteApp);
-      document.getElementById("sync-config-form").addEventListener("submit", saveSupabaseConfig);
       document.getElementById("sync-auth-form").addEventListener("submit", signInToSync);
-      document.getElementById("sync-join-form").addEventListener("submit", joinSyncWorkspace);
       renderWebsiteApps();
       setTheme(activeTheme);
       document.body.classList.toggle("color-blind-mode", colorBlindMode);
@@ -6096,10 +5940,7 @@
       renderSavedTicketFilters();
       updateBrowserNotificationButton();
       render();
-      const savedSupabaseConfig = readJsonStorage(supabaseConfigStorageKey, null);
-      if (savedSupabaseConfig?.url && savedSupabaseConfig?.key) {
-        initializeSupabase(savedSupabaseConfig);
-      }
+      initializeSupabase(supabaseProjectConfig);
     </script>
   </body>
 </html>

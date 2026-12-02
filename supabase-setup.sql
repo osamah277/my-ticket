@@ -1,12 +1,22 @@
 -- Run this once in the Supabase project's SQL Editor.
+-- Set up the shared space while signed in as the first project user, then add
+-- invited accounts. Disable public sign-ups so only invited users are added.
 
 create table if not exists public.launcher_workspaces (
   id uuid primary key default gen_random_uuid(),
   name text not null check (char_length(name) between 1 and 60),
   invite_code text not null unique default upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 12)),
   created_by uuid not null references auth.users(id) on delete cascade,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  is_default boolean not null default false
 );
+
+alter table public.launcher_workspaces
+  add column if not exists is_default boolean not null default false;
+
+create unique index if not exists launcher_workspaces_one_default_idx
+  on public.launcher_workspaces (is_default)
+  where is_default;
 
 create table if not exists public.launcher_members (
   workspace_id uuid not null references public.launcher_workspaces(id) on delete cascade,
@@ -14,6 +24,24 @@ create table if not exists public.launcher_members (
   joined_at timestamptz not null default now(),
   primary key (workspace_id, user_id)
 );
+
+update public.launcher_workspaces
+set is_default = true
+where id = (
+  select id
+  from public.launcher_workspaces
+  order by created_at, id
+  limit 1
+)
+and not exists (
+  select 1 from public.launcher_workspaces where is_default
+);
+
+insert into public.launcher_members (workspace_id, user_id)
+select workspace.id, workspace.created_by
+from public.launcher_workspaces as workspace
+where workspace.is_default
+on conflict (workspace_id, user_id) do nothing;
 
 create table if not exists public.launcher_apps (
   id uuid primary key default gen_random_uuid(),
@@ -60,13 +88,25 @@ begin
   if clean_name = '' then
     raise exception 'Enter a name for the shared space.';
   end if;
+  if auth.uid() <> (
+    select account.id
+    from auth.users as account
+    order by account.created_at, account.id
+    limit 1
+  ) then
+    raise exception 'Only the first project user can set up the shared apps.';
+  end if;
+  if exists (select 1 from public.launcher_workspaces where is_default) then
+    raise exception 'The shared space is already set up. Ask its administrator to add your account.';
+  end if;
 
-  insert into public.launcher_workspaces (name, created_by)
-  values (clean_name, auth.uid())
+  insert into public.launcher_workspaces (name, created_by, is_default)
+  values (clean_name, auth.uid(), true)
   returning * into new_workspace;
 
   insert into public.launcher_members (workspace_id, user_id)
-  values (new_workspace.id, auth.uid());
+  values (new_workspace.id, auth.uid())
+  on conflict (workspace_id, user_id) do nothing;
 
   return jsonb_build_object(
     'id', new_workspace.id,
@@ -75,6 +115,27 @@ begin
   );
 end;
 $$;
+
+create or replace function public.add_user_to_default_launcher_workspace()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  insert into public.launcher_members (workspace_id, user_id)
+  select workspace.id, new.id
+  from public.launcher_workspaces as workspace
+  where workspace.is_default
+  on conflict (workspace_id, user_id) do nothing;
+  return new;
+end;
+$$;
+
+drop trigger if exists add_user_to_default_launcher_workspace on auth.users;
+create trigger add_user_to_default_launcher_workspace
+  after insert on auth.users
+  for each row execute function public.add_user_to_default_launcher_workspace();
 
 create or replace function public.join_launcher_workspace(invite_code_input text)
 returns jsonb
@@ -182,6 +243,7 @@ revoke all on function public.create_launcher_workspace(text) from public, anon;
 revoke all on function public.join_launcher_workspace(text) from public, anon;
 revoke all on function public.list_launcher_workspaces() from public, anon;
 revoke all on function public.get_launcher_invite_code(uuid) from public, anon;
+revoke all on function public.add_user_to_default_launcher_workspace() from public, anon, authenticated;
 grant execute on function public.is_launcher_member(uuid) to authenticated;
 grant execute on function public.create_launcher_workspace(text) to authenticated;
 grant execute on function public.join_launcher_workspace(text) to authenticated;

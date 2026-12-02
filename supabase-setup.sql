@@ -25,6 +25,45 @@ create table if not exists public.launcher_members (
   primary key (workspace_id, user_id)
 );
 
+create table if not exists public.username_accounts (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  username text not null unique check (username ~ '^[a-z0-9][a-z0-9._-]{2,31}$'),
+  created_at timestamptz not null default now()
+);
+
+alter table public.username_accounts enable row level security;
+revoke all on public.username_accounts from public, anon, authenticated;
+grant all on public.username_accounts to service_role;
+
+create or replace function public.register_username_account()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  normalized_username text := lower(trim(new.raw_user_meta_data ->> 'username'));
+begin
+  if normalized_username is null or normalized_username = '' then
+    return new;
+  end if;
+  if normalized_username !~ '^[a-z0-9][a-z0-9._-]{2,31}$' then
+    raise exception 'Invalid username.';
+  end if;
+
+  insert into public.username_accounts (user_id, username)
+  values (new.id, normalized_username);
+  return new;
+end;
+$$;
+
+drop trigger if exists register_username_account on auth.users;
+create trigger register_username_account
+  after insert on auth.users
+  for each row execute function public.register_username_account();
+
+revoke all on function public.register_username_account() from public, anon, authenticated;
+
 update public.launcher_workspaces
 set is_default = true
 where id = (
@@ -88,13 +127,13 @@ begin
   if clean_name = '' then
     raise exception 'Enter a name for the shared space.';
   end if;
-  if auth.uid() <> (
-    select account.id
-    from auth.users as account
-    order by account.created_at, account.id
+  if auth.uid() is distinct from (
+    select account.user_id
+    from public.username_accounts as account
+    order by account.created_at, account.user_id
     limit 1
   ) then
-    raise exception 'Only the first project user can set up the shared apps.';
+    raise exception 'Only the first username account can set up the shared apps.';
   end if;
   if exists (select 1 from public.launcher_workspaces where is_default) then
     raise exception 'The shared space is already set up. Ask its administrator to add your account.';

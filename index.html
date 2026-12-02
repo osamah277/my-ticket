@@ -4419,6 +4419,7 @@
           setSyncStatus("Sign in with your Clerk username");
           if (!document.getElementById("clerk-sign-in").dataset.mounted) {
             clerkInstance.mountSignIn(document.getElementById("clerk-sign-in"), {
+              forceRedirectUrl: new URL(window.location.pathname, window.location.origin).href,
               appearance: {
                 variables: {
                   colorPrimary: "#315dad",

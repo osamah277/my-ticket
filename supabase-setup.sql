@@ -1,6 +1,7 @@
 -- Run this once in the Supabase project's SQL Editor.
 -- Set up the shared space while signed in as the first project user, then add
--- invited accounts. Disable public sign-ups so only invited users are added.
+-- invited accounts. In Supabase Authentication settings, turn off email
+-- confirmation and keep public sign-ups disabled so only invited users can join.
 
 drop trigger if exists register_username_account on auth.users;
 drop function if exists public.register_username_account();

@@ -619,6 +619,18 @@
         margin-bottom: 0;
       }
 
+      .ticket-create-field {
+        display: grid;
+        gap: 2px;
+        margin: 5px 0;
+        font-size: 0.82rem;
+      }
+
+      .ticket-create-field input,
+      .ticket-create-field select {
+        margin: 0;
+      }
+
       .ticket-edit-grid {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1540,6 +1552,363 @@
           grid-template-columns: 1fr;
         }
       }
+
+      body {
+        min-height: 100vh;
+        margin: 0;
+        padding: 0;
+      }
+
+      #app-content {
+        width: min(1440px, 100%);
+        margin: 0 auto;
+        padding: 20px;
+      }
+
+      #app-content[hidden],
+      #tablet-home[hidden] {
+        display: none;
+      }
+
+      .tablet-home {
+        min-height: 100vh;
+        overflow: hidden;
+        color: #fff;
+        background:
+          radial-gradient(ellipse at 18% 24%, rgb(39 138 185 / 45%), transparent 42%),
+          radial-gradient(ellipse at 78% 72%, rgb(103 71 179 / 48%), transparent 45%),
+          linear-gradient(135deg, #10243b 0%, #142d4a 48%, #25214a 100%);
+        font-family: Inter, "Segoe UI", Arial, sans-serif;
+      }
+
+      .tablet-shell {
+        width: min(1160px, 100%);
+        min-height: 100vh;
+        margin: 0 auto;
+        padding: 24px clamp(20px, 5vw, 64px) 32px;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .tablet-status-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 32px;
+        color: rgb(255 255 255 / 78%);
+        font-size: 0.82rem;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+      }
+
+      .tablet-status-brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+      }
+
+      .tablet-status-brand::before {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: #7de0ce;
+        box-shadow: 0 0 14px rgb(125 224 206 / 75%);
+        content: "";
+      }
+
+      .tablet-greeting {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 20px;
+        margin: clamp(42px, 9vh, 88px) 0 34px;
+      }
+
+      .tablet-greeting h1 {
+        margin: 0;
+        font-size: clamp(2rem, 5vw, 3.5rem);
+        font-weight: 650;
+        letter-spacing: -0.045em;
+      }
+
+      .tablet-greeting p {
+        margin: 10px 0 0;
+        color: rgb(255 255 255 / 72%);
+        font-size: 1.05rem;
+      }
+
+      .tablet-add-app {
+        flex: 0 0 auto;
+        padding: 12px 17px;
+        border: 1px solid rgb(255 255 255 / 28%);
+        border-radius: 14px;
+        color: #fff;
+        background: rgb(255 255 255 / 12%);
+        font: inherit;
+        font-weight: 650;
+        cursor: pointer;
+        backdrop-filter: blur(12px);
+      }
+
+      .tablet-add-app:hover {
+        background: rgb(255 255 255 / 20%);
+      }
+
+      .tablet-section-label {
+        margin: 0 0 18px;
+        color: rgb(255 255 255 / 66%);
+        font-size: 0.78rem;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+
+      .app-launcher-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+        gap: 24px 18px;
+        align-content: start;
+      }
+
+      .launcher-app {
+        position: relative;
+        min-width: 0;
+        text-align: center;
+      }
+
+      .launcher-app-open {
+        display: grid;
+        justify-items: center;
+        gap: 11px;
+        width: 100%;
+        padding: 0;
+        border: 0;
+        color: #fff;
+        background: transparent;
+        font: inherit;
+        cursor: pointer;
+      }
+
+      .launcher-app-icon {
+        display: grid;
+        width: 76px;
+        height: 76px;
+        place-items: center;
+        border: 1px solid rgb(255 255 255 / 30%);
+        border-radius: 23px;
+        color: #fff;
+        background: linear-gradient(145deg, #57a7d7, #4660ae);
+        box-shadow: 0 12px 28px rgb(5 12 33 / 25%), inset 0 1px rgb(255 255 255 / 35%);
+        font-size: 1.9rem;
+        font-weight: 750;
+        transition: transform 160ms ease, box-shadow 160ms ease;
+        backdrop-filter: blur(10px);
+      }
+
+      .launcher-app-open:hover .launcher-app-icon,
+      .launcher-app-open:focus-visible .launcher-app-icon {
+        transform: translateY(-4px) scale(1.04);
+        box-shadow: 0 17px 32px rgb(5 12 33 / 35%), inset 0 1px rgb(255 255 255 / 35%);
+      }
+
+      .launcher-app-open:focus-visible,
+      .tablet-add-app:focus-visible,
+      .launcher-remove:focus-visible {
+        outline: 3px solid #a9edff;
+        outline-offset: 4px;
+      }
+
+      .launcher-app-name {
+        max-width: 140px;
+        overflow: hidden;
+        font-size: 0.9rem;
+        font-weight: 600;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .launcher-app-type {
+        display: block;
+        margin-top: -7px;
+        color: rgb(255 255 255 / 58%);
+        font-size: 0.72rem;
+      }
+
+      .launcher-app[data-tone="1"] .launcher-app-icon {
+        background: linear-gradient(145deg, #ef9c64, #d95f74);
+      }
+
+      .launcher-app[data-tone="2"] .launcher-app-icon {
+        background: linear-gradient(145deg, #42c9b2, #248a9e);
+      }
+
+      .launcher-app[data-tone="3"] .launcher-app-icon {
+        background: linear-gradient(145deg, #ad8be8, #735ac8);
+      }
+
+      .launcher-app[data-tone="4"] .launcher-app-icon {
+        background: linear-gradient(145deg, #ebc66d, #d88945);
+      }
+
+      .launcher-remove {
+        position: absolute;
+        top: -8px;
+        right: calc(50% - 48px);
+        display: grid;
+        width: 25px;
+        height: 25px;
+        place-items: center;
+        border: 1px solid rgb(255 255 255 / 55%);
+        border-radius: 50%;
+        color: #fff;
+        background: #c64055;
+        font-size: 1rem;
+        cursor: pointer;
+      }
+
+      .tablet-home-footer {
+        margin-top: auto;
+        padding-top: 56px;
+        color: rgb(255 255 255 / 58%);
+        font-size: 0.78rem;
+        text-align: center;
+      }
+
+      .app-editor-dialog {
+        width: min(440px, calc(100% - 32px));
+        padding: 24px;
+        border: 1px solid #d3dce6;
+        border-radius: 20px;
+        color: #202b3b;
+        background: #fff;
+        box-shadow: 0 24px 80px rgb(0 0 0 / 35%);
+      }
+
+      .app-editor-dialog::backdrop {
+        background: rgb(5 14 29 / 62%);
+        backdrop-filter: blur(5px);
+      }
+
+      .app-editor-dialog h2 {
+        margin: 0 0 8px;
+      }
+
+      .app-editor-dialog p {
+        margin: 0 0 16px;
+        color: #667085;
+      }
+
+      .app-editor-dialog label {
+        display: block;
+        margin-top: 12px;
+        font-size: 0.88rem;
+        font-weight: 650;
+      }
+
+      .app-editor-dialog input {
+        margin: 6px 0 0;
+        padding: 11px;
+        border: 1px solid #cbd5e1;
+        border-radius: 9px;
+        font: inherit;
+      }
+
+      .app-editor-error {
+        min-height: 1.3em;
+        margin: 10px 0 0 !important;
+        color: #b42318 !important;
+        font-size: 0.86rem;
+      }
+
+      .app-editor-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+        margin-top: 18px;
+      }
+
+      .app-editor-actions button {
+        padding: 10px 14px;
+        border: 1px solid #cbd5e1;
+        border-radius: 9px;
+        color: #27364a;
+        background: #fff;
+        font: inherit;
+        cursor: pointer;
+      }
+
+      .app-editor-actions button[type="submit"] {
+        border-color: #315dad;
+        color: #fff;
+        background: #315dad;
+      }
+
+      .app-content-header {
+        align-items: center;
+      }
+
+      .app-content-header-actions {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .app-home-button {
+        padding: 9px 13px;
+        border: 1px solid #d3dce6;
+        border-radius: 8px;
+        color: inherit;
+        background: #fff;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .dark-mode .app-home-button {
+        border-color: #3a4351;
+        background: #242b36;
+      }
+
+      @media (max-width: 600px) {
+        #app-content {
+          padding: 12px;
+        }
+
+        .tablet-shell {
+          padding: 18px 22px 24px;
+        }
+
+        .tablet-greeting {
+          align-items: flex-start;
+          flex-direction: column;
+          margin-top: 54px;
+        }
+
+        .tablet-add-app {
+          padding: 10px 13px;
+        }
+
+        .app-launcher-grid {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 22px 10px;
+        }
+
+        .launcher-app-icon {
+          width: 66px;
+          height: 66px;
+          border-radius: 20px;
+        }
+
+        .app-content-header {
+          align-items: flex-start;
+        }
+
+        .app-content-header-actions {
+          flex-direction: column-reverse;
+          align-items: flex-end;
+          gap: 0;
+        }
+      }
     </style>
   </head>
   <body>
@@ -1550,12 +1919,65 @@
         <button type="button" onclick="confirmNotification()">Okay</button>
       </section>
     </div>
-    <main id="app-content">
-      <header class="page-header">
+    <main id="tablet-home" class="tablet-home" aria-label="Website app launcher">
+      <div class="tablet-shell">
+        <div class="tablet-status-bar">
+          <span class="tablet-status-brand">MY SPACE</span>
+          <span id="tablet-clock" aria-label="Current time"></span>
+        </div>
+        <section class="tablet-greeting" aria-labelledby="tablet-greeting-title">
+          <div>
+            <h1 id="tablet-greeting-title">Your space.</h1>
+            <p>Everything you need, one tap away.</p>
+          </div>
+          <button class="tablet-add-app" type="button" onclick="openAppEditor()">＋ Add website</button>
+        </section>
+        <section aria-labelledby="tablet-apps-title">
+          <h2 class="tablet-section-label" id="tablet-apps-title">Your apps</h2>
+          <div class="app-launcher-grid" id="custom-app-grid">
+            <article class="launcher-app">
+              <button class="launcher-app-open" type="button" onclick="openDashboardApp('overview')">
+                <span class="launcher-app-icon" aria-hidden="true">▦</span>
+                <span class="launcher-app-name">Ticket Dashboard</span>
+                <span class="launcher-app-type">Workspace</span>
+              </button>
+            </article>
+            <article class="launcher-app" data-tone="2">
+              <button class="launcher-app-open" type="button" onclick="openDashboardApp('calendar')">
+                <span class="launcher-app-icon" aria-hidden="true">▣</span>
+                <span class="launcher-app-name">Calendar</span>
+                <span class="launcher-app-type">Workspace</span>
+              </button>
+            </article>
+          </div>
+        </section>
+        <footer class="tablet-home-footer">Your personal launchpad</footer>
+      </div>
+    </main>
+    <dialog class="app-editor-dialog" id="app-editor-dialog" aria-labelledby="app-editor-title">
+      <form id="app-editor-form">
+        <h2 id="app-editor-title">Add a website</h2>
+        <p>Create an app shortcut for any website you use.</p>
+        <label for="app-name">App name</label>
+        <input id="app-name" name="name" type="text" maxlength="40" placeholder="For example, Gmail" required>
+        <label for="app-url">Website address</label>
+        <input id="app-url" name="url" type="text" inputmode="url" placeholder="https://example.com" required>
+        <p class="app-editor-error" id="app-editor-error" role="alert"></p>
+        <div class="app-editor-actions">
+          <button type="button" onclick="closeAppEditor()">Cancel</button>
+          <button type="submit">Add app</button>
+        </div>
+      </form>
+    </dialog>
+    <main id="app-content" hidden>
+      <header class="page-header app-content-header">
         <h1>
           <img class="page-logo" src="icons/ticket-dashboard.svg" alt="">
           Ticket Dashboard
         </h1>
+        <div class="app-content-header-actions">
+          <button class="app-home-button" type="button" onclick="returnToLauncher()">⌂ Home</button>
+        </div>
       </header>
 
       <dialog class="delete-confirm-dialog" id="delete-confirm-dialog" aria-labelledby="delete-confirm-title">
@@ -1760,8 +2182,9 @@
         <input id="ticket-link" type="url" placeholder="Ticket Link (optional, e.g. https://...)">
         <input id="tf" placeholder="Ticket From">
         <input id="sd" placeholder="Short Description">
-        <label for="create-ticket-tags">Tags</label>
-        <input id="create-ticket-tags" placeholder="Customer, Escalation, Vendor">
+        <label class="ticket-create-field">Tags
+          <input id="create-ticket-tags" placeholder="Customer, Escalation, Vendor">
+        </label>
         <div class="row">
           <input type="date" id="ad">
           <select id="st">
@@ -1773,12 +2196,13 @@
             <option>Closed</option>
           </select>
         </div>
-        <label for="priority">Priority</label>
-        <select id="priority">
-          <option value="High">High (Red)</option>
-          <option value="Medium" selected>Medium (Yellow)</option>
-          <option value="Low">Low (Green)</option>
-        </select>
+        <label class="ticket-create-field">Priority
+          <select id="priority">
+            <option value="High">High (Red)</option>
+            <option value="Medium" selected>Medium (Yellow)</option>
+            <option value="Low">Low (Green)</option>
+          </select>
+        </label>
         <button class="btn" onclick="createTicket()">Create Ticket</button>
       </div>
 
@@ -2024,6 +2448,7 @@
       const colorBlindStorageKey = "ticket_dashboard_color_blind";
       const columnWidthsStorageKey = "ticket_dashboard_column_widths";
       const savedFiltersStorageKey = "ticket_dashboard_saved_filters";
+      const websiteAppsStorageKey = "website_launcher_apps";
       const ticketDeletionPasswordStorageKey = "ticket_dashboard_delete_password";
       let ticketDeletionPassword = localStorage.getItem(ticketDeletionPasswordStorageKey) || "0000";
       const defaultTicketLink = "https://hicclicc-smartit.ca.onbmc.com/smartit/app/#/ticket-consoleStudio";
@@ -2075,6 +2500,14 @@
       let activeNotification = null;
       let previousFocus = null;
       let activePage = "overview";
+      let websiteApps = readArrayStorage(websiteAppsStorageKey)
+        .filter((app) => app && typeof app.name === "string" && typeof app.url === "string")
+        .map((app) => ({
+          id: String(app.id || ""),
+          name: app.name.trim().slice(0, 40),
+          url: normalizeWebsiteUrl(app.url),
+        }))
+        .filter((app) => app.id && app.name && app.url);
       let calendarDate = new Date();
       let draggedCalendarReminderIndex = -1;
       let draggedCalendarNoteReminderIndex = -1;
@@ -3740,6 +4173,119 @@
         resetTicketList();
       }
 
+      function normalizeWebsiteUrl(value) {
+        const input = String(value || "").trim();
+        if (!input) return "";
+        try {
+          const url = new URL(input.includes("://") ? input : `https://${input}`);
+          if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) return "";
+          return url.href;
+        } catch {
+          return "";
+        }
+      }
+
+      function renderWebsiteApps() {
+        const grid = document.getElementById("custom-app-grid");
+        const existingApps = grid.querySelectorAll("[data-website-app]");
+        existingApps.forEach((app) => app.remove());
+        websiteApps.forEach((app, index) => {
+          const url = new URL(app.url);
+          const tile = document.createElement("article");
+          tile.className = "launcher-app";
+          tile.dataset.websiteApp = app.id;
+          tile.dataset.tone = String(index % 4 + 1);
+          tile.innerHTML = `
+            <button class="launcher-app-open" type="button" onclick="launchWebsiteApp('${escapeAttribute(app.id)}')">
+              <span class="launcher-app-icon" aria-hidden="true">${escapeHtml(Array.from(app.name)[0].toUpperCase())}</span>
+              <span class="launcher-app-name">${escapeHtml(app.name)}</span>
+              <span class="launcher-app-type">${escapeHtml(url.hostname)}</span>
+            </button>
+            <button
+              class="launcher-remove"
+              type="button"
+              aria-label="Remove ${escapeAttribute(app.name)}"
+              title="Remove ${escapeAttribute(app.name)}"
+              onclick="removeWebsiteApp('${escapeAttribute(app.id)}')"
+            >×</button>
+          `;
+          grid.append(tile);
+        });
+      }
+
+      function openAppEditor() {
+        const dialog = document.getElementById("app-editor-dialog");
+        document.getElementById("app-editor-error").textContent = "";
+        document.getElementById("app-editor-form").reset();
+        dialog.showModal();
+        document.getElementById("app-name").focus();
+      }
+
+      function closeAppEditor() {
+        document.getElementById("app-editor-dialog").close();
+      }
+
+      function saveWebsiteApp(event) {
+        event.preventDefault();
+        const name = document.getElementById("app-name").value.trim();
+        const url = normalizeWebsiteUrl(document.getElementById("app-url").value);
+        const error = document.getElementById("app-editor-error");
+        if (!name || !url) {
+          error.textContent = "Enter an app name and a valid website address (http or https).";
+          return;
+        }
+
+        websiteApps.push({
+          id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+          name: name.slice(0, 40),
+          url,
+        });
+        localStorage.setItem(websiteAppsStorageKey, JSON.stringify(websiteApps));
+        renderWebsiteApps();
+        closeAppEditor();
+      }
+
+      function launchWebsiteApp(id) {
+        const app = websiteApps.find((item) => item.id === id);
+        if (!app) return;
+        const url = normalizeWebsiteUrl(app.url);
+        if (!url) {
+          pop("This app has an invalid website address. Remove it and add it again.");
+          return;
+        }
+        window.open(url, "_blank", "noopener,noreferrer");
+      }
+
+      function removeWebsiteApp(id) {
+        const app = websiteApps.find((item) => item.id === id);
+        if (!app || !window.confirm(`Remove "${app.name}" from your apps?`)) return;
+        websiteApps = websiteApps.filter((item) => item.id !== id);
+        localStorage.setItem(websiteAppsStorageKey, JSON.stringify(websiteApps));
+        renderWebsiteApps();
+      }
+
+      function openDashboardApp(page) {
+        if (!["overview", "tickets", "calendar", "settings"].includes(page)) return;
+        document.getElementById("tablet-home").hidden = true;
+        document.getElementById("app-content").hidden = false;
+        setActivePage(page);
+      }
+
+      function returnToLauncher() {
+        document.getElementById("app-content").hidden = true;
+        document.getElementById("tablet-home").hidden = false;
+      }
+
+      function updateTabletClock() {
+        document.getElementById("tablet-clock").textContent = new Date().toLocaleString(undefined, {
+          weekday: "short",
+          month: "short",
+          day: "numeric",
+          hour: "numeric",
+          minute: "2-digit",
+        });
+      }
+
       function setActivePage(page) {
         if (!["overview", "tickets", "calendar", "settings"].includes(page)) return;
         activePage = page;
@@ -4990,6 +5536,10 @@
         updateCalendarCurrentTime();
       }, 1000);
       setInterval(checkHypredAppReminder, 30 * 1000);
+      updateTabletClock();
+      setInterval(updateTabletClock, 60 * 1000);
+      document.getElementById("app-editor-form").addEventListener("submit", saveWebsiteApp);
+      renderWebsiteApps();
       setTheme(activeTheme);
       document.body.classList.toggle("color-blind-mode", colorBlindMode);
       document.getElementById("color-blind-toggle").textContent =

@@ -2074,22 +2074,24 @@
       <section id="sync-account-panel" hidden>
         <hr>
         <div class="sync-account-status" id="sync-account-status" aria-live="polite"></div>
-        <form id="sync-auth-form">
-          <label for="sync-email">Email address</label>
-          <input id="sync-email" type="email" autocomplete="email" required>
-          <label id="sync-password-label" for="sync-password">Password</label>
-          <input id="sync-password" type="password" autocomplete="current-password" minlength="6" required>
-          <div class="sync-workspace-actions">
-            <button id="sync-sign-in-button" type="submit">Sign in</button>
-            <button id="sync-sign-out-button" type="button" onclick="signOutOfSync()" hidden>Sign out</button>
-          </div>
-        </form>
+        <div id="clerk-sign-in"></div>
+        <div class="sync-workspace-actions">
+          <button id="sync-sign-out-button" type="button" onclick="signOutOfSync()" hidden>Sign out</button>
+        </div>
         <section id="sync-workspace-panel" hidden>
           <hr>
           <label for="sync-workspace-select">Shared space</label>
           <select id="sync-workspace-select" onchange="selectSyncWorkspace(this.value)"></select>
+          <label for="sync-workspace-invite">Join with invite code</label>
+          <div class="sync-workspace-actions">
+            <input id="sync-workspace-invite" type="text" maxlength="12" autocomplete="off" placeholder="Invite code">
+            <button type="button" onclick="joinSyncWorkspace()">Join shared space</button>
+          </div>
           <div class="sync-workspace-actions" id="sync-workspace-admin-actions">
             <button type="button" onclick="createSyncWorkspace()">Set up shared apps</button>
+          </div>
+          <div class="sync-workspace-actions" id="sync-workspace-invite-actions">
+            <button type="button" onclick="showSyncInviteCode()">Show invite code</button>
           </div>
         </section>
       </section>
@@ -2570,15 +2572,8 @@
     <script
       defer
       crossorigin="anonymous"
-      src="https://clerk.osamah277.github.io/npm/@clerk/ui@1/dist/ui.browser.js"
-      type="text/javascript">
-    </script>
-
-    <script
-      defer
-      crossorigin="anonymous"
       data-clerk-publishable-key="pk_live_Y2xlcmsub3NhbWFoMjc3LmdpdGh1Yi5pbyQ"
-      src="https://clerk.osamah277.github.io/npm/@clerk/clerk-js@6/dist/clerk.browser.js"
+      src="https://cdn.jsdelivr.net/npm/@clerk/clerk-js@6/dist/clerk.browser.js"
       type="text/javascript">
     </script>
 
@@ -2661,6 +2656,7 @@
       let localWebsiteApps = websiteApps.map((app) => ({ ...app }));
       let supabaseClient = null;
       let syncUser = null;
+      let clerkInstance = null;
       let activeSyncWorkspace = null;
       let syncRealtimeChannel = null;
       let calendarDate = new Date();
@@ -4341,82 +4337,103 @@
       function openSyncDialog() {
         setSyncError("");
         document.getElementById("sync-dialog").showModal();
-        if (!supabaseClient) initializeSupabase(supabaseProjectConfig);
+        initializeClerk();
       }
 
       function closeSyncDialog() {
         document.getElementById("sync-dialog").close();
       }
 
-      async function initializeSupabase(config) {
-        if (!window.supabase?.createClient) {
-          setSyncError("The Supabase client could not load. Check your internet connection and reload the page.");
+      async function initializeClerk() {
+        if (!window.Clerk) {
+          setSyncError("Clerk could not load. Check the Clerk domain/DNS configuration and reload the page.");
           return;
         }
-        let session = null;
-        try {
-          const projectUrl = new URL(config.url);
-          if (projectUrl.protocol !== "https:") throw new Error("The project URL must use HTTPS.");
-          supabaseClient = window.supabase.createClient(projectUrl.origin, config.key);
-          document.getElementById("sync-account-panel").hidden = false;
-          supabaseClient.auth.onAuthStateChange((_event, session) => {
-            Promise.resolve().then(() => handleSyncSession(session)).catch((error) => {
-              setSyncError(`Could not load your shared spaces: ${error.message}`);
-            });
+        document.getElementById("sync-account-panel").hidden = false;
+        if (clerkInstance) {
+          handleClerkState({
+            session: clerkInstance.session,
+            user: clerkInstance.user,
           });
-          const { data, error } = await supabaseClient.auth.getSession();
-          if (error) throw error;
-          session = data.session;
-        } catch (error) {
-          supabaseClient = null;
-          setSyncError(`Could not connect to Supabase: ${error.message}`);
           return;
         }
         try {
-          await handleSyncSession(session);
+          await window.Clerk.load();
+          clerkInstance = window.Clerk;
+          clerkInstance.addListener(handleClerkState);
+          handleClerkState({
+            session: clerkInstance.session,
+            user: clerkInstance.user,
+          });
         } catch (error) {
-          setSyncError(`Could not load your shared spaces: ${error.message}. Check that the database setup has been run.`);
+          setSyncError(`Could not initialize Clerk: ${error.message}`);
         }
       }
 
-      async function handleSyncSession(session) {
+      function handleClerkState({ session, user }) {
         const previousUserId = syncUser?.id;
-        syncUser = session?.user || null;
+        syncUser = user ? {
+          id: user.id,
+          username: user.username,
+          email: user.primaryEmailAddress?.emailAddress || user.emailAddresses?.[0]?.emailAddress || "",
+        } : null;
         if (previousUserId && previousUserId !== syncUser?.id) clearSyncWorkspace();
-        document.getElementById("sync-auth-form").hidden = false;
-        document.getElementById("sync-sign-in-button").hidden = Boolean(syncUser);
-        document.getElementById("sync-sign-out-button").hidden = !syncUser;
-        document.getElementById("sync-email").disabled = Boolean(syncUser);
-        document.getElementById("sync-password").disabled = Boolean(syncUser);
-        document.getElementById("sync-password-label").hidden = Boolean(syncUser);
-        document.getElementById("sync-password").hidden = Boolean(syncUser);
-        if (syncUser) document.getElementById("sync-password").value = "";
-        document.getElementById("sync-account-panel").hidden = false;
-        document.getElementById("sync-email").value = syncUser?.email || "";
-        if (!syncUser) {
+
+        document.getElementById("sync-sign-out-button").hidden = !session || !user;
+        document.getElementById("sync-workspace-panel").hidden = true;
+        document.getElementById("clerk-sign-in").hidden = Boolean(session && user);
+
+        if (!session || !user) {
           clearSyncWorkspace();
-          setSyncStatus("Sign in");
+          setSyncStatus("Sign in with your Clerk username");
+          if (!document.getElementById("clerk-sign-in").dataset.mounted) {
+            clerkInstance.mountSignIn(document.getElementById("clerk-sign-in"), {
+              appearance: {
+                variables: {
+                  colorPrimary: "#315dad",
+                  borderRadius: "8px",
+                },
+              },
+            });
+            document.getElementById("clerk-sign-in").dataset.mounted = "true";
+          }
           return;
         }
-        setSyncStatus(`Signed in as ${syncUser.email || "your account"}`);
+
+        setSyncStatus(`Signed in with Clerk as ${syncUser.username ? `@${syncUser.username}` : syncUser.email || "your account"}`);
+        document.getElementById("tablet-sync-button").textContent = "Set up shared apps";
+        initializeClerkSupabase().catch((error) => {
+          setSyncError(`Could not load shared apps: ${error.message}`);
+        });
+      }
+
+      async function initializeClerkSupabase() {
+        if (!clerkInstance?.session) throw new Error("A Clerk session is not ready.");
+        if (!window.supabase?.createClient) {
+          throw new Error("The Supabase client could not load.");
+        }
+        if (!supabaseClient) {
+          supabaseClient = window.supabase.createClient(
+            supabaseProjectConfig.url,
+            supabaseProjectConfig.key,
+            {
+              accessToken: async () => clerkInstance.session
+                ? await clerkInstance.session.getToken()
+                : null,
+            }
+          );
+        }
         await loadSyncWorkspaces();
       }
 
-      async function signInToSync(event) {
-        event.preventDefault();
-        if (!supabaseClient) return;
-        setSyncError("");
-        const { error } = await supabaseClient.auth.signInWithPassword({
-          email: document.getElementById("sync-email").value.trim(),
-          password: document.getElementById("sync-password").value,
-        });
-        if (error) setSyncError(`Sign-in failed: ${error.message}`);
-      }
-
       async function signOutOfSync() {
-        if (!supabaseClient) return;
-        const { error } = await supabaseClient.auth.signOut();
-        if (error) setSyncError(`Sign-out failed: ${error.message}`);
+        if (!clerkInstance) return;
+        setSyncError("");
+        try {
+          await clerkInstance.signOut();
+        } catch (error) {
+          setSyncError(`Sign-out failed: ${error.message}`);
+        }
       }
 
       function clearSyncWorkspace() {
@@ -4433,7 +4450,7 @@
 
       async function loadSyncWorkspaces() {
         if (!supabaseClient || !syncUser) return;
-        const { data, error } = await supabaseClient.rpc("list_launcher_workspaces");
+        const { data, error } = await supabaseClient.rpc("list_clerk_launcher_workspaces");
         if (error) throw error;
         const select = document.getElementById("sync-workspace-select");
         select.replaceChildren();
@@ -4449,10 +4466,12 @@
           clearSyncWorkspace();
           panel.hidden = false;
           document.getElementById("sync-workspace-admin-actions").hidden = false;
+          document.getElementById("sync-workspace-invite-actions").hidden = true;
           setSyncStatus("Create the shared space once");
           return;
         }
         document.getElementById("sync-workspace-admin-actions").hidden = true;
+        document.getElementById("sync-workspace-invite-actions").hidden = false;
         const requestedId = localStorage.getItem(syncWorkspaceStorageKey);
         const workspace = data.find((item) => item.id === requestedId) || data[0];
         select.value = workspace.id;
@@ -4478,7 +4497,7 @@
           .on("postgres_changes", {
             event: "*",
             schema: "public",
-            table: "launcher_apps",
+            table: "clerk_launcher_apps",
             filter: `workspace_id=eq.${workspaceId}`,
           }, () => {
             loadCloudWebsiteApps().catch((error) => {
@@ -4491,7 +4510,7 @@
       async function loadCloudWebsiteApps() {
         if (!supabaseClient || !activeSyncWorkspace) return;
         const { data, error } = await supabaseClient
-          .from("launcher_apps")
+          .from("clerk_launcher_apps")
           .select("id, name, url")
           .eq("workspace_id", activeSyncWorkspace.id)
           .order("created_at", { ascending: true });
@@ -4507,11 +4526,46 @@
         renderWebsiteApps();
       }
 
+      async function joinSyncWorkspace() {
+        if (!supabaseClient || !syncUser) return;
+        const inviteCode = document.getElementById("sync-workspace-invite").value.trim();
+        if (!inviteCode) {
+          setSyncError("Enter the shared space invite code.");
+          return;
+        }
+        setSyncError("");
+        try {
+          const { data, error } = await supabaseClient.rpc("join_clerk_launcher_workspace", {
+            invite_code_input: inviteCode,
+          });
+          if (error) throw error;
+          document.getElementById("sync-workspace-invite").value = "";
+          await loadSyncWorkspaces();
+          setSyncStatus(`Joined ${data.name}`);
+        } catch (error) {
+          setSyncError(`Could not join the shared space: ${error.message}`);
+        }
+      }
+
+      async function showSyncInviteCode() {
+        if (!supabaseClient || !activeSyncWorkspace) return;
+        setSyncError("");
+        try {
+          const { data, error } = await supabaseClient.rpc("get_clerk_launcher_invite_code", {
+            target_workspace_id: activeSyncWorkspace.id,
+          });
+          if (error) throw error;
+          setSyncStatus(`Shared: ${activeSyncWorkspace.name} — Invite code: ${data}`);
+        } catch (error) {
+          setSyncError(`Could not get the invite code: ${error.message}`);
+        }
+      }
+
       async function createSyncWorkspace() {
         if (!supabaseClient || !syncUser) return;
         setSyncError("");
         try {
-          const { data, error } = await supabaseClient.rpc("create_launcher_workspace", {
+          const { data, error } = await supabaseClient.rpc("create_clerk_launcher_workspace", {
             workspace_name: "Shared apps",
           });
           if (error) {
@@ -4527,7 +4581,7 @@
           document.getElementById("sync-workspace-select").value = data.id;
           await selectSyncWorkspace(data.id);
           if (appsToShare.length && websiteApps.length === 0) {
-            const { error: insertError } = await supabaseClient.from("launcher_apps").insert(appsToShare);
+            const { error: insertError } = await supabaseClient.from("clerk_launcher_apps").insert(appsToShare);
             if (insertError) {
               setSyncError(`Shared space created, but existing shortcuts could not be copied: ${insertError.message}`);
               return;
@@ -4606,7 +4660,7 @@
         const appName = name.slice(0, 40);
         if (activeSyncWorkspace && supabaseClient) {
           try {
-            const { data, error: insertError } = await supabaseClient.from("launcher_apps")
+            const { data, error: insertError } = await supabaseClient.from("clerk_launcher_apps")
               .insert({
               workspace_id: activeSyncWorkspace.id,
               name: appName,
@@ -4652,7 +4706,7 @@
         if (!app || !window.confirm(`Remove "${app.name}" from your apps?`)) return;
         if (activeSyncWorkspace && supabaseClient) {
           const { error } = await supabaseClient
-            .from("launcher_apps")
+            .from("clerk_launcher_apps")
             .delete()
             .eq("id", id)
             .eq("workspace_id", activeSyncWorkspace.id);
@@ -5944,7 +5998,6 @@
       updateTabletClock();
       setInterval(updateTabletClock, 60 * 1000);
       document.getElementById("app-editor-form").addEventListener("submit", saveWebsiteApp);
-      document.getElementById("sync-auth-form").addEventListener("submit", signInToSync);
       renderWebsiteApps();
       setTheme(activeTheme);
       document.body.classList.toggle("color-blind-mode", colorBlindMode);
@@ -5955,7 +6008,7 @@
       renderSavedTicketFilters();
       updateBrowserNotificationButton();
       render();
-      initializeSupabase(supabaseProjectConfig);
+      initializeClerk();
     </script>
   </body>
 </html>

@@ -4365,7 +4365,12 @@
           return;
         }
         try {
-          await window.Clerk.load();
+          if (!window.__internal_ClerkUICtor) {
+            throw new Error("The Clerk UI bundle did not initialize.");
+          }
+          await window.Clerk.load({
+            ui: { ClerkUI: window.__internal_ClerkUICtor },
+          });
           clerkInstance = window.Clerk;
           clerkInstance.addListener(handleClerkState);
           handleClerkState({

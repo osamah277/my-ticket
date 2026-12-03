@@ -2547,7 +2547,7 @@
         </section>
         <section class="tablet-widgets" id="tablet-widgets-section" aria-labelledby="tablet-widgets-title">
           <h2 id="tablet-widgets-title">Your widgets</h2>
-          <div class="overview-widget-layout" id="overview-widget-layout">
+          <div class="overview-widget-layout" id="launcher-widget-layout">
             <div class="overview-stats overview-widget" data-dashboard-widget="ticket-stats" data-layout-item="widget:ticket-stats" aria-label="Ticket summary">
               <article class="overview-stat">
                 <span class="overview-stat-label">Total tickets</span>
@@ -2767,12 +2767,78 @@
         <div class="overview-heading">
           <div>
             <h2 id="overview-title">Overview</h2>
-            <p>Your customizable widgets are on the home screen.</p>
+            <p>Your ticket workload at a glance.</p>
           </div>
           <div class="overview-heading-actions">
             <button class="search-clear" type="button" onclick="openDashboardWidgetEditor()">Customize widgets</button>
             <button class="btn" type="button" onclick="setActivePage('tickets')">Manage tickets</button>
           </div>
+        </div>
+        <div class="overview-widget-layout" id="overview-widget-layout">
+          <div class="overview-stats overview-widget" data-overview-widget="ticket-stats" aria-label="Ticket summary">
+            <article class="overview-stat">
+              <span class="overview-stat-label">Total tickets</span>
+              <strong class="overview-stat-value" id="overview-total-mirror">0</strong>
+            </article>
+            <article class="overview-stat">
+              <span class="overview-stat-label">Active tickets</span>
+              <strong class="overview-stat-value" id="overview-active-mirror">0</strong>
+            </article>
+            <article class="overview-stat">
+              <span class="overview-stat-label">Open high priority</span>
+              <strong class="overview-stat-value" id="overview-high-mirror">0</strong>
+            </article>
+            <article class="overview-stat">
+              <span class="overview-stat-label">Scheduled reminders</span>
+              <strong class="overview-stat-value" id="overview-reminders-mirror">0</strong>
+            </article>
+          </div>
+          <section class="overview-panel overview-widget" data-overview-widget="ticket-status" aria-labelledby="overview-status-title-mirror">
+            <h3 id="overview-status-title-mirror">Tickets by status</h3>
+            <div class="overview-breakdown" id="overview-status-breakdown-mirror"></div>
+          </section>
+          <section class="overview-panel overview-priority overview-widget" data-overview-widget="ticket-priority" aria-labelledby="overview-priority-title-mirror">
+            <h3 id="overview-priority-title-mirror">Tickets by priority</h3>
+            <div class="overview-breakdown" id="overview-priority-breakdown-mirror"></div>
+          </section>
+          <section class="overview-panel overview-chart overview-widget" data-overview-widget="ticket-age" aria-labelledby="overview-age-title-mirror">
+            <h3 id="overview-age-title-mirror">Active ticket age</h3>
+            <div class="overview-chart-bars overview-chart-age" id="overview-age-chart-mirror"></div>
+          </section>
+          <section class="overview-panel overview-chart overview-widget" data-overview-widget="ticket-activity" aria-labelledby="overview-activity-title-mirror">
+            <h3 id="overview-activity-title-mirror">Updated in the last 7 days</h3>
+            <div class="overview-chart-bars" id="overview-activity-chart-mirror"></div>
+          </section>
+          <section class="overview-panel overview-widget overview-widget-recent" data-overview-widget="recent-tickets" aria-labelledby="overview-recent-title-mirror">
+            <h3 id="overview-recent-title-mirror">Recently updated</h3>
+            <div class="overview-recent" id="overview-recent-mirror"></div>
+          </section>
+          <section class="overview-panel overview-widget" data-overview-widget="calendar" aria-labelledby="overview-calendar-title-mirror">
+            <h3 id="overview-calendar-title-mirror">Upcoming reminders</h3>
+            <div class="overview-widget-calendar-list" id="overview-calendar-list-mirror"></div>
+            <button class="search-clear" type="button" onclick="openDashboardApp('calendar')">Open calendar</button>
+          </section>
+          <section class="overview-panel overview-widget" data-overview-widget="clock" aria-labelledby="overview-clock-title-mirror">
+            <h3 id="overview-clock-title-mirror">Date &amp; time</h3>
+            <time class="overview-clock-time" id="overview-clock-time-mirror"></time>
+            <div class="overview-clock-date" id="overview-clock-date-mirror"></div>
+          </section>
+          <section class="overview-panel overview-widget overview-widget-music" data-overview-widget="music" aria-labelledby="overview-music-title-mirror">
+            <h3 id="overview-music-title-mirror">Music player</h3>
+            <form onsubmit="saveMusicSource(event)">
+              <label class="sr-only" for="music-source-url-overview">Direct audio URL</label>
+              <input id="music-source-url-overview" type="url" placeholder="Paste a direct audio URL">
+              <button class="search-clear" type="submit">Load</button>
+            </form>
+            <small class="settings-hint">Use a direct audio file link.</small>
+            <audio id="dashboard-audio-player-overview" controls preload="none" hidden></audio>
+            <div class="tablet-music-controls">
+              <button type="button" onclick="playDashboardMusic('dashboard-audio-player-overview')">Play</button>
+              <button type="button" onclick="pauseDashboardMusic('dashboard-audio-player-overview')">Pause</button>
+              <button type="button" onclick="reloadDashboardMusic('dashboard-audio-player-overview')">Reload music</button>
+            </div>
+            <p class="app-editor-error" id="music-player-error-overview" role="status"></p>
+          </section>
         </div>
       </section>
 
@@ -7396,6 +7462,16 @@
         if (activePage === "calendar") renderCalendar();
       }
 
+      function setDashboardText(elementId, value) {
+        document.getElementById(elementId).textContent = value;
+        document.getElementById(`${elementId}-mirror`).textContent = value;
+      }
+
+      function setDashboardHtml(elementId, value) {
+        document.getElementById(elementId).innerHTML = value;
+        document.getElementById(`${elementId}-mirror`).innerHTML = value;
+      }
+
       function renderDashboard() {
         const statusCounts = [
           ["Assigned", tickets.filter((ticket) => ticket.status === "Assigned").length],
@@ -7418,13 +7494,13 @@
           ticket.ticketReminderAt && !isClosedCategoryStatus(ticket.status)
         ).length;
 
-        document.getElementById("overview-total").textContent = total;
-        document.getElementById("overview-active").textContent = active;
-        document.getElementById("overview-high").textContent = highPriority;
-        document.getElementById("overview-reminders").textContent = scheduledReminders;
+        setDashboardText("overview-total", total);
+        setDashboardText("overview-active", active);
+        setDashboardText("overview-high", highPriority);
+        setDashboardText("overview-reminders", scheduledReminders);
 
         const renderBreakdown = (elementId, counts) => {
-          document.getElementById(elementId).innerHTML = counts.map(([label, count]) => `
+          setDashboardHtml(elementId, counts.map(([label, count]) => `
             <div class="overview-breakdown-item">
               <span>${escapeHtml(label)}</span>
               <div
@@ -7434,7 +7510,7 @@
               ><span style="width: ${total ? (count / total) * 100 : 0}%"></span></div>
               <span class="overview-breakdown-count">${count}</span>
             </div>
-          `).join("");
+          `).join(""));
         };
         renderBreakdown("overview-status-breakdown", statusCounts);
         renderBreakdown("overview-priority-breakdown", priorityCounts);
@@ -7461,14 +7537,14 @@
         });
         const renderChart = (elementId, counts, labelsOnly) => {
           const maxCount = Math.max(1, ...counts.map((item) => item[1]));
-          document.getElementById(elementId).innerHTML = counts.map(([label, count]) => `
+          setDashboardHtml(elementId, counts.map(([label, count]) => `
             <div class="overview-chart-bar">
               <span>${count}</span>
               <i style="height: ${(count / maxCount) * 130}px" aria-label="${escapeAttribute(label)}: ${count} ticket${count === 1 ? "" : "s"}"></i>
               <small>${escapeHtml(label)}</small>
               ${labelsOnly ? `<b>${escapeHtml(label)}</b>` : ""}
             </div>
-          `).join("");
+          `).join(""));
         };
         renderChart("overview-age-chart", ageBuckets, true);
 
@@ -7493,7 +7569,7 @@
         const recentTickets = [...tickets]
           .sort((left, right) => Date.parse(right.lastUpdateAt) - Date.parse(left.lastUpdateAt))
           .slice(0, 5);
-        document.getElementById("overview-recent").innerHTML = recentTickets.length
+        setDashboardHtml("overview-recent", recentTickets.length
           ? recentTickets.map((ticket) => `
             <article class="overview-ticket">
               <div class="overview-ticket-main">
@@ -7515,7 +7591,7 @@
               <span class="overview-ticket-status">${escapeHtml(ticket.status || "Unknown")}</span>
             </article>
           `).join("")
-          : '<p class="overview-empty">No tickets yet. Create a ticket to see your activity here.</p>';
+          : '<p class="overview-empty">No tickets yet. Create a ticket to see your activity here.</p>');
         renderDashboardWidgets();
         renderDashboardCalendarWidget();
       }
@@ -7528,7 +7604,7 @@
       }
 
       function renderDashboardWidgets() {
-        const layout = document.getElementById("overview-widget-layout");
+        const layout = document.getElementById("launcher-widget-layout");
         const widgets = new Map(
           [...layout.querySelectorAll("[data-dashboard-widget]")]
             .map((widget) => [widget.dataset.dashboardWidget, widget])
@@ -7562,6 +7638,18 @@
           layout.append(widget);
         });
         renderLauncherLayout();
+
+        const overviewLayout = document.getElementById("overview-widget-layout");
+        const overviewWidgets = new Map(
+          [...overviewLayout.querySelectorAll("[data-overview-widget]")]
+            .map((widget) => [widget.dataset.overviewWidget, widget])
+        );
+        dashboardWidgetPreferences.order.forEach((id) => {
+          const widget = overviewWidgets.get(id);
+          if (!widget) return;
+          widget.hidden = !dashboardWidgetPreferences.enabled.includes(id);
+          overviewLayout.append(widget);
+        });
 
         const widgetList = document.getElementById("dashboard-widget-list");
         widgetList.innerHTML = dashboardWidgetPreferences.order.map((id, index) => {
@@ -7607,7 +7695,7 @@
         const upcoming = getCalendarEvents()
           .filter((event) => event.type !== "closed" && event.date.getTime() >= now)
           .slice(0, 5);
-        document.getElementById("overview-calendar-list").innerHTML = upcoming.length
+        setDashboardHtml("overview-calendar-list", upcoming.length
           ? upcoming.map((event) => {
             const title = event.type === "note-reminder"
               ? `Note: ${event.noteReminder.note}`
@@ -7625,36 +7713,42 @@
               </div>
             `;
           }).join("")
-          : '<p class="overview-empty">No upcoming reminders.</p>';
+            : '<p class="overview-empty">No upcoming reminders.</p>');
       }
 
       function updateDashboardClock() {
         const now = new Date();
-        document.getElementById("overview-clock-time").textContent = now.toLocaleTimeString(undefined, {
+        setDashboardText("overview-clock-time", now.toLocaleTimeString(undefined, {
           hour: "numeric",
           minute: "2-digit",
-        });
-        document.getElementById("overview-clock-date").textContent = now.toLocaleDateString(undefined, {
+        }));
+        setDashboardText("overview-clock-date", now.toLocaleDateString(undefined, {
           weekday: "long",
           month: "long",
           day: "numeric",
           year: "numeric",
-        });
+        }));
       }
 
       function updateMusicPlayer() {
-        const player = document.getElementById("dashboard-audio-player");
-        document.getElementById("music-source-url").value = musicSourceUrl;
-        document.getElementById("music-player-error").textContent = "";
-        player.hidden = !musicSourceUrl;
-        if (musicSourceUrl) {
-          player.src = musicSourceUrl;
-          player.load();
-        } else {
-          player.pause();
-          player.removeAttribute("src");
-          player.load();
-        }
+        ["music-source-url", "music-source-url-overview"].forEach((id) => {
+          document.getElementById(id).value = musicSourceUrl;
+        });
+        ["music-player-error", "music-player-error-overview"].forEach((id) => {
+          document.getElementById(id).textContent = "";
+        });
+        ["dashboard-audio-player", "dashboard-audio-player-overview"].forEach((id) => {
+          const player = document.getElementById(id);
+          player.hidden = !musicSourceUrl;
+          if (musicSourceUrl) {
+            player.src = musicSourceUrl;
+            player.load();
+          } else {
+            player.pause();
+            player.removeAttribute("src");
+            player.load();
+          }
+        });
       }
 
       function updateYoutubePlayer() {
@@ -7690,9 +7784,12 @@
         updateYoutubePlayer();
       }
 
-      async function playDashboardMusic() {
-        const player = document.getElementById("dashboard-audio-player");
-        const error = document.getElementById("music-player-error");
+      async function playDashboardMusic(playerId = "dashboard-audio-player") {
+        const player = document.getElementById(playerId);
+        const errorId = playerId.endsWith("-overview")
+          ? "music-player-error-overview"
+          : "music-player-error";
+        const error = document.getElementById(errorId);
         error.textContent = "";
         if (!musicSourceUrl) {
           error.textContent = "Add a direct audio URL first.";
@@ -7705,14 +7802,20 @@
         }
       }
 
-      function pauseDashboardMusic() {
-        document.getElementById("dashboard-audio-player").pause();
-        document.getElementById("music-player-error").textContent = "";
+      function pauseDashboardMusic(playerId = "dashboard-audio-player") {
+        document.getElementById(playerId).pause();
+        const errorId = playerId.endsWith("-overview")
+          ? "music-player-error-overview"
+          : "music-player-error";
+        document.getElementById(errorId).textContent = "";
       }
 
-      async function reloadDashboardMusic() {
-        const player = document.getElementById("dashboard-audio-player");
-        const error = document.getElementById("music-player-error");
+      async function reloadDashboardMusic(playerId = "dashboard-audio-player") {
+        const player = document.getElementById(playerId);
+        const errorId = playerId.endsWith("-overview")
+          ? "music-player-error-overview"
+          : "music-player-error";
+        const error = document.getElementById(errorId);
         if (!musicSourceUrl) {
           error.textContent = "Add a direct audio URL first.";
           return;
@@ -7721,14 +7824,14 @@
         player.pause();
         player.src = musicSourceUrl;
         player.load();
-        await playDashboardMusic();
+        await playDashboardMusic(playerId);
       }
 
       function saveMusicSource(event) {
         event.preventDefault();
-        const player = document.getElementById("dashboard-audio-player");
-        const error = document.getElementById("music-player-error");
-        const input = document.getElementById("music-source-url");
+        const form = event.currentTarget;
+        const input = form.querySelector('input[type="url"]');
+        const error = form.parentElement.querySelector('[role="status"]');
         const enteredUrl = input.value.trim();
         error.textContent = "";
         if (!enteredUrl) {
@@ -7739,10 +7842,7 @@
             return;
           }
           musicSourceUrl = "";
-          player.pause();
-          player.removeAttribute("src");
-          player.load();
-          player.hidden = true;
+          updateMusicPlayer();
           error.textContent = "Music source cleared.";
           return;
         }
@@ -7758,16 +7858,19 @@
           return;
         }
         musicSourceUrl = url;
-        player.src = musicSourceUrl;
-        player.hidden = false;
-        player.load();
+        updateMusicPlayer();
       }
 
-      document.getElementById("dashboard-audio-player").addEventListener("error", () => {
-        if (document.getElementById("dashboard-audio-player").currentSrc) {
-          document.getElementById("music-player-error").textContent =
-            "This audio source could not be played. Try a direct audio file link.";
-        }
+      ["dashboard-audio-player", "dashboard-audio-player-overview"].forEach((id) => {
+        document.getElementById(id).addEventListener("error", () => {
+          if (document.getElementById(id).currentSrc) {
+            const errorId = id.endsWith("-overview")
+              ? "music-player-error-overview"
+              : "music-player-error";
+            document.getElementById(errorId).textContent =
+              "This audio source could not be played. Try a direct audio file link.";
+          }
+        });
       });
 
       function toLocalDateTimeValue(date) {

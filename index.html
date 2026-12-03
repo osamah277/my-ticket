@@ -1948,6 +1948,30 @@
         touch-action: none;
       }
 
+      .launcher-resize-handle {
+        position: absolute;
+        z-index: 1;
+        right: 5px;
+        bottom: 5px;
+        display: grid;
+        width: 28px;
+        height: 28px;
+        place-items: center;
+        border: 1px solid #d3dce6;
+        border-radius: 8px;
+        color: #263445;
+        background: rgb(255 255 255 / 90%);
+        font: inherit;
+        cursor: nwse-resize;
+        touch-action: none;
+      }
+
+      .dark-mode .launcher-resize-handle {
+        color: #e5e7eb;
+        border-color: #485365;
+        background: rgb(28 34 44 / 90%);
+      }
+
       .launcher-canvas .overview-widget .launcher-drag-handle {
         color: #263445;
         border-color: #d3dce6;
@@ -2475,7 +2499,7 @@
             <button class="tablet-add-app" type="button" onclick="openAppEditor()">＋ Add website</button>
           </div>
         </section>
-        <h2 class="launcher-canvas-heading">Your apps and widgets · Drag the handle to arrange</h2>
+        <h2 class="launcher-canvas-heading">Your apps and widgets · Drag to arrange, resize widgets from the corner</h2>
         <div class="launcher-canvas" id="launcher-canvas" aria-label="Your apps and widgets">
         <section class="launcher-app-source" id="tablet-apps-section" aria-labelledby="tablet-apps-title">
           <h2 id="tablet-apps-title">Your apps</h2>
@@ -3234,6 +3258,9 @@
               column: Math.max(1, Math.min(12, position.column)),
               row: Math.max(1, Math.min(5000, position.row)),
               span: Math.max(1, Math.min(12, position.span)),
+              ...(Number.isInteger(position.rowSpan)
+                ? { rowSpan: Math.max(1, Math.min(100, position.rowSpan)) }
+                : {}),
             }])
         );
       }
@@ -5591,14 +5618,20 @@
           const column = Math.min(desired.column, columnCount - desired.span + 1);
           item.style.gridColumn = `${column} / span ${desired.span}`;
           item.style.gridRow = `${desired.row} / span 1`;
-          const rowSpan = getLauncherRowSpan(item);
+          const rowSpan = Number.isInteger(saved.rowSpan)
+            ? Math.max(1, saved.rowSpan)
+            : getLauncherRowSpan(item);
           const position = findLauncherPosition({ ...desired, column }, rowSpan, occupied, columnCount);
           item.style.gridColumn = `${position.column} / span ${position.span}`;
           item.style.gridRow = `${position.row} / span ${rowSpan}`;
           item.dataset.layoutColumnSpan = String(position.span);
           item.dataset.layoutRowSpan = String(rowSpan);
           occupied.push({ id, position, rowSpan });
-          launcherLayout[id] = { ...position, span: preferredSpan };
+          launcherLayout[id] = {
+            ...position,
+            span: preferredSpan,
+            ...(Number.isInteger(saved.rowSpan) ? { rowSpan } : {}),
+          };
         });
       }
 
@@ -5607,19 +5640,36 @@
       }
 
       function startLauncherDrag(event) {
-        const handle = event.target.closest(".launcher-drag-handle");
+        const handle = event.target.closest(".launcher-drag-handle, .launcher-resize-handle");
         if (!handle || event.button !== 0) return;
         const item = handle.closest("[data-layout-item]");
         if (!item) return;
+        const itemId = item.dataset.layoutItem;
+        const previous = launcherLayout[itemId];
+        if (!previous) return;
+        const mode = handle.classList.contains("launcher-resize-handle") ? "resize" : "move";
+        if (mode === "resize" && !item.dataset.dashboardWidget) return;
         event.preventDefault();
-        activeLauncherDrag = { pointerId: event.pointerId, item, itemId: item.dataset.layoutItem };
+        activeLauncherDrag = {
+          pointerId: event.pointerId,
+          item,
+          itemId,
+          mode,
+          startX: event.clientX,
+          startY: event.clientY,
+          startingPosition: {
+            ...previous,
+            span: Number(item.dataset.layoutColumnSpan) || previous.span,
+            rowSpan: Number(item.dataset.layoutRowSpan) || getLauncherRowSpan(item),
+          },
+        };
         item.classList.add("launcher-item-dragging");
         document.getElementById("launcher-canvas").classList.add("launcher-drop-active");
       }
 
       function finishLauncherDrag(event) {
         if (!activeLauncherDrag || activeLauncherDrag.pointerId !== event.pointerId) return;
-        const { item, itemId } = activeLauncherDrag;
+        const { item, itemId, mode, startX, startY, startingPosition } = activeLauncherDrag;
         const canvas = document.getElementById("launcher-canvas");
         const bounds = canvas.getBoundingClientRect();
         const columns = getLauncherGridSize();
@@ -5643,16 +5693,37 @@
             },
             rowSpan: Number(candidate.dataset.layoutRowSpan) || getLauncherRowSpan(candidate),
           }));
-        const itemSpan = Math.min(previous.span, columns);
-        const desired = {
-          ...previous,
-          column: Math.max(1, Math.min(column, columns - itemSpan + 1)),
-          row,
-          span: itemSpan,
-        };
+        let desired;
+        let rowSpan;
+        if (mode === "resize") {
+          const columnDelta = Math.round((event.clientX - startX) / (columnWidth + gap));
+          const rowDelta = Math.round((event.clientY - startY) / (120 + gap));
+          const minimumSpan = columns >= 6 ? 3 : 2;
+          const span = Math.max(minimumSpan, Math.min(columns, startingPosition.span + columnDelta));
+          rowSpan = Math.max(1, Math.min(100, startingPosition.rowSpan + rowDelta));
+          desired = {
+            ...previous,
+            column: Math.min(startingPosition.column, columns - span + 1),
+            row: startingPosition.row,
+            span,
+          };
+        } else {
+          const itemSpan = Math.min(previous.span, columns);
+          rowSpan = startingPosition.rowSpan;
+          desired = {
+            ...previous,
+            column: Math.max(1, Math.min(column, columns - itemSpan + 1)),
+            row,
+            span: itemSpan,
+          };
+        }
         try {
-          const position = findLauncherPosition(desired, getLauncherRowSpan(item), occupied, columns);
-          launcherLayout[itemId] = { ...position, span: previous.span };
+          const position = findLauncherPosition(desired, rowSpan, occupied, columns);
+          launcherLayout[itemId] = {
+            ...position,
+            span: mode === "resize" ? desired.span : previous.span,
+            ...(item.dataset.dashboardWidget ? { rowSpan } : {}),
+          };
           saveLauncherLayout();
         } catch (error) {
           launcherLayout[itemId] = previous;
@@ -6012,7 +6083,7 @@
         const player = document.getElementById("tablet-wallpaper-video");
         if (wallpaperPreferences.video && player.currentSrc) {
           document.getElementById("wallpaper-error").textContent =
-            "The saved MP4 could not be played by this browser.";
+            "This MP4 could not be decoded. Try an MP4 encoded with H.264 video and AAC audio.";
         }
       });
 
@@ -6025,8 +6096,11 @@
         if (!file) return;
         const error = document.getElementById("wallpaper-error");
         try {
-          if (file.type !== "video/mp4" || !file.name.toLowerCase().endsWith(".mp4")) {
-            throw new Error("Choose an MP4 video file.");
+          const isMp4File = file.name.toLowerCase().endsWith(".mp4");
+          const hasMp4MimeType = file.type === "video/mp4";
+          const hasGenericMimeType = !file.type || file.type === "application/octet-stream";
+          if (!isMp4File || (!hasMp4MimeType && !hasGenericMimeType)) {
+            throw new Error("Choose an .mp4 video file.");
           }
           if (file.size > 50 * 1024 * 1024) {
             throw new Error("MP4 wallpapers must be 50 MB or smaller.");
@@ -7323,6 +7397,18 @@
             handle.setAttribute("aria-label", `Drag ${dashboardWidgetDefinitions.find((definition) => definition.id === id)?.label || "widget"} to move`);
             handle.textContent = "⠿";
             widget.append(handle);
+          }
+          if (!widget.querySelector(".launcher-resize-handle")) {
+            const resizeHandle = document.createElement("button");
+            resizeHandle.className = "launcher-resize-handle";
+            resizeHandle.type = "button";
+            resizeHandle.title = "Drag to resize widget";
+            resizeHandle.setAttribute(
+              "aria-label",
+              `Drag to resize ${dashboardWidgetDefinitions.find((definition) => definition.id === id)?.label || "widget"}`
+            );
+            resizeHandle.textContent = "◢";
+            widget.append(resizeHandle);
           }
           layout.append(widget);
         });

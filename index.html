@@ -2062,6 +2062,10 @@
         margin-top: 12px;
       }
 
+      .overview-widget-youtube .youtube-playlist-form {
+        margin-top: 12px;
+      }
+
       .youtube-search-results {
         display: grid;
         gap: 6px;
@@ -2671,6 +2675,11 @@
                 <button class="search-clear" type="button" onclick="clearYoutubeApiKey()">Clear</button>
               </form>
               <small class="settings-hint youtube-api-hint">The key is saved in this browser. Restrict it to your site and enable YouTube Data API v3 in Google Cloud.</small>
+              <form class="youtube-playlist-form" onsubmit="playYoutubePlaylist(event)">
+                <label class="sr-only" for="youtube-playlist-url">YouTube playlist or mix link</label>
+                <input id="youtube-playlist-url" type="url" placeholder="Paste a YouTube playlist or mix link">
+                <button class="search-clear" type="submit">Play mix</button>
+              </form>
               <form class="youtube-search-form" onsubmit="searchYoutube(event)">
                 <label class="sr-only" for="youtube-search-query">Search songs on YouTube</label>
                 <input id="youtube-search-query" type="search" maxlength="160" placeholder="Search for a song">
@@ -7723,6 +7732,54 @@
         error.textContent = "API key cleared.";
       }
 
+      function parseYoutubePlaylistId(value) {
+        try {
+          const input = String(value || "").trim();
+          const url = new URL(input.includes("://") ? input : `https://${input}`);
+          const youtubeHosts = new Set([
+            "youtube.com",
+            "www.youtube.com",
+            "m.youtube.com",
+            "music.youtube.com",
+            "youtu.be",
+            "youtube-nocookie.com",
+            "www.youtube-nocookie.com",
+          ]);
+          if (
+            (url.protocol !== "https:" && url.protocol !== "http:") ||
+            !youtubeHosts.has(url.hostname.toLowerCase())
+          ) return "";
+          const playlistId = url.searchParams.get("list") || "";
+          return /^[A-Za-z0-9_-]{10,100}$/.test(playlistId) ? playlistId : "";
+        } catch {
+          return "";
+        }
+      }
+
+      async function playYoutubePlaylist(event) {
+        event.preventDefault();
+        const input = document.getElementById("youtube-playlist-url");
+        const error = document.getElementById("youtube-player-error");
+        const playlistId = parseYoutubePlaylistId(input.value);
+        if (!playlistId) {
+          error.textContent = "Paste a valid YouTube playlist or mix link that includes a playlist ID.";
+          return;
+        }
+
+        error.textContent = "Starting your YouTube mix…";
+        try {
+          const player = await ensureYoutubePlayer();
+          player.loadPlaylist({
+            listType: "playlist",
+            list: playlistId,
+            index: 0,
+          });
+          error.textContent = "Playing the mix. YouTube will continue through its playlist.";
+        } catch (playError) {
+          error.textContent = `Could not play this YouTube mix: ${playError.message}`;
+        }
+      }
+
       async function searchYoutube(event) {
         event.preventDefault();
         const query = document.getElementById("youtube-search-query").value.trim();
@@ -7836,8 +7893,10 @@
                 resolve(youtubePlayerInstance);
               },
               onError: (event) => {
-                document.getElementById("youtube-player-error").textContent =
-                  `YouTube could not play this video (error ${event.data}). Try another result.`;
+                const message = event.data === 101 || event.data === 150
+                  ? "This video does not allow embedded playback. Some videos in a mix may be unavailable here."
+                  : `YouTube could not play this video (error ${event.data}). Try another result.`;
+                document.getElementById("youtube-player-error").textContent = message;
                 if (!youtubePlayerInstance) {
                   youtubePlayerReadyPromise = null;
                   reject(new Error(`YouTube player error ${event.data}.`));

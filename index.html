@@ -1226,6 +1226,21 @@
         gap: 16px;
       }
 
+      .overview-widget-layout {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+      }
+
+      .overview-widget[hidden] {
+        display: none;
+      }
+
+      .overview-stats.overview-widget,
+      .overview-widget-recent {
+        grid-column: 1 / -1;
+      }
+
       .overview[hidden] {
         display: none;
       }
@@ -1245,6 +1260,12 @@
       .overview-heading p {
         margin-top: 4px;
         color: #667085;
+      }
+
+      .overview-heading-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
       }
 
       .overview-stats {
@@ -1273,12 +1294,6 @@
         font-size: 2rem;
         font-weight: 700;
         line-height: 1;
-      }
-
-      .overview-panels {
-        display: grid;
-        grid-template-columns: minmax(0, 1.2fr) minmax(280px, 0.8fr);
-        gap: 16px;
       }
 
       .overview-panel {
@@ -1412,12 +1427,6 @@
         background: #35465c;
       }
 
-      .overview-chart-grid {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 16px;
-      }
-
       .overview-chart {
         display: grid;
         grid-template-rows: auto 180px;
@@ -1475,10 +1484,118 @@
         border-bottom-color: #3a4351;
       }
 
-      @media (max-width: 600px) {
-        .overview-chart-grid {
-          grid-template-columns: 1fr;
-        }
+      .overview-widget-calendar-list {
+        display: grid;
+        gap: 10px;
+      }
+
+      .overview-widget-calendar-item {
+        display: grid;
+        gap: 3px;
+        padding: 10px 12px;
+        border-left: 3px solid #4a90e2;
+        border-radius: 6px;
+        background: #f3f6fa;
+      }
+
+      .dark-mode .overview-widget-calendar-item {
+        background: #303a49;
+      }
+
+      .overview-widget-calendar-item small {
+        color: #667085;
+      }
+
+      .dark-mode .overview-widget-calendar-item small {
+        color: #aab4c2;
+      }
+
+      .overview-clock-time {
+        display: block;
+        font-size: clamp(2rem, 5vw, 3rem);
+        font-weight: 700;
+        letter-spacing: -0.04em;
+      }
+
+      .overview-clock-date {
+        color: #667085;
+      }
+
+      .dark-mode .overview-clock-date {
+        color: #aab4c2;
+      }
+
+      .overview-widget-music form {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .overview-widget-music input {
+        flex: 1 1 180px;
+        min-width: 0;
+        padding: 9px;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        font: inherit;
+      }
+
+      .overview-widget-music audio {
+        width: 100%;
+        margin-top: 12px;
+      }
+
+      .dashboard-widget-editor {
+        width: min(520px, calc(100% - 32px));
+      }
+
+      .dashboard-widget-list {
+        display: grid;
+        gap: 8px;
+        padding: 0;
+        list-style: none;
+      }
+
+      .dashboard-widget-option {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 10px;
+        padding: 10px;
+        border: 1px solid #d3dce6;
+        border-radius: 8px;
+      }
+
+      .dashboard-widget-option label {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+      }
+
+      .dashboard-widget-order {
+        display: flex;
+        gap: 5px;
+      }
+
+      .dashboard-widget-order button,
+      .dashboard-widget-editor button {
+        padding: 6px 9px;
+        border: 1px solid #cbd5e1;
+        border-radius: 7px;
+        background: #fff;
+        font: inherit;
+        cursor: pointer;
+      }
+
+      .dark-mode .dashboard-widget-option {
+        border-color: #3a4351;
+      }
+
+      .dark-mode .dashboard-widget-order button,
+      .dark-mode .dashboard-widget-editor button {
+        color: #e5e7eb;
+        border-color: #485365;
+        background: #1c222c;
       }
 
       @media (max-width: 600px) {
@@ -1495,8 +1612,13 @@
           grid-template-columns: repeat(2, minmax(0, 1fr));
         }
 
-        .overview-panels {
+        .overview-widget-layout {
           grid-template-columns: 1fr;
+        }
+
+        .overview-stats.overview-widget,
+        .overview-widget-recent {
+          grid-column: auto;
         }
 
         .overview-panel {
@@ -1846,6 +1968,31 @@
         font: inherit;
       }
 
+      .app-editor-dialog select {
+        width: 100%;
+        margin: 6px 0 0;
+        padding: 11px;
+        border: 1px solid #cbd5e1;
+        border-radius: 9px;
+        font: inherit;
+      }
+
+      .app-editor-dialog small {
+        display: block;
+        margin-top: 6px;
+        color: #667085;
+      }
+
+      .app-editor-dialog .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        clip-path: inset(50%);
+      }
+
       .app-editor-error {
         min-height: 1.3em;
         margin: 10px 0 0 !important;
@@ -2072,6 +2219,12 @@
         <input id="app-name" name="name" type="text" maxlength="40" placeholder="For example, Gmail" required>
         <label for="app-url">Website address</label>
         <input id="app-url" name="url" type="text" inputmode="url" placeholder="https://example.com" required>
+        <label for="app-visibility">Who can see this app?</label>
+        <select id="app-visibility" name="visibility">
+          <option value="private">Only me (private)</option>
+          <option value="shared" id="shared-app-option" disabled>Everyone in my shared space</option>
+        </select>
+        <small>Private apps stay on this device and are never added to shared spaces. When signed in, each account has its own private list.</small>
         <p class="app-editor-error" id="app-editor-error" role="alert"></p>
         <div class="app-editor-actions">
           <button type="button" onclick="closeAppEditor()">Cancel</button>
@@ -2156,9 +2309,13 @@
             <h2 id="overview-title">Overview</h2>
             <p>Your ticket workload at a glance.</p>
           </div>
-          <button class="btn" type="button" onclick="setActivePage('tickets')">Manage tickets</button>
+          <div class="overview-heading-actions">
+            <button class="search-clear" type="button" onclick="openDashboardWidgetEditor()">Customize widgets</button>
+            <button class="btn" type="button" onclick="setActivePage('tickets')">Manage tickets</button>
+          </div>
         </div>
-        <div class="overview-stats" aria-label="Ticket summary">
+        <div class="overview-widget-layout" id="overview-widget-layout">
+        <div class="overview-stats overview-widget" data-dashboard-widget="ticket-stats" aria-label="Ticket summary">
           <article class="overview-stat">
             <span class="overview-stat-label">Total tickets</span>
             <strong class="overview-stat-value" id="overview-total">0</strong>
@@ -2176,31 +2333,61 @@
             <strong class="overview-stat-value" id="overview-reminders">0</strong>
           </article>
         </div>
-        <div class="overview-panels">
-          <section class="overview-panel" aria-labelledby="overview-status-title">
-            <h3 id="overview-status-title">Tickets by status</h3>
-            <div class="overview-breakdown" id="overview-status-breakdown"></div>
-          </section>
-          <section class="overview-panel overview-priority" aria-labelledby="overview-priority-title">
-            <h3 id="overview-priority-title">Tickets by priority</h3>
-            <div class="overview-breakdown" id="overview-priority-breakdown"></div>
-          </section>
-        </div>
-        <div class="overview-chart-grid">
-          <section class="overview-panel overview-chart" aria-labelledby="overview-age-title">
-            <h3 id="overview-age-title">Active ticket age</h3>
-            <div class="overview-chart-bars overview-chart-age" id="overview-age-chart"></div>
-          </section>
-          <section class="overview-panel overview-chart" aria-labelledby="overview-activity-title">
-            <h3 id="overview-activity-title">Updated in the last 7 days</h3>
-            <div class="overview-chart-bars" id="overview-activity-chart"></div>
-          </section>
-        </div>
-        <section class="overview-panel" aria-labelledby="overview-recent-title">
+        <section class="overview-panel overview-widget" data-dashboard-widget="ticket-status" aria-labelledby="overview-status-title">
+          <h3 id="overview-status-title">Tickets by status</h3>
+          <div class="overview-breakdown" id="overview-status-breakdown"></div>
+        </section>
+        <section class="overview-panel overview-priority overview-widget" data-dashboard-widget="ticket-priority" aria-labelledby="overview-priority-title">
+          <h3 id="overview-priority-title">Tickets by priority</h3>
+          <div class="overview-breakdown" id="overview-priority-breakdown"></div>
+        </section>
+        <section class="overview-panel overview-chart overview-widget" data-dashboard-widget="ticket-age" aria-labelledby="overview-age-title">
+          <h3 id="overview-age-title">Active ticket age</h3>
+          <div class="overview-chart-bars overview-chart-age" id="overview-age-chart"></div>
+        </section>
+        <section class="overview-panel overview-chart overview-widget" data-dashboard-widget="ticket-activity" aria-labelledby="overview-activity-title">
+          <h3 id="overview-activity-title">Updated in the last 7 days</h3>
+          <div class="overview-chart-bars" id="overview-activity-chart"></div>
+        </section>
+        <section class="overview-panel overview-widget overview-widget-recent" data-dashboard-widget="recent-tickets" aria-labelledby="overview-recent-title">
           <h3 id="overview-recent-title">Recently updated</h3>
           <div class="overview-recent" id="overview-recent"></div>
         </section>
+        <section class="overview-panel overview-widget" data-dashboard-widget="calendar" aria-labelledby="overview-calendar-title">
+          <h3 id="overview-calendar-title">Upcoming reminders</h3>
+          <div class="overview-widget-calendar-list" id="overview-calendar-list"></div>
+          <button class="search-clear" type="button" onclick="openDashboardApp('calendar')">Open calendar</button>
+        </section>
+        <section class="overview-panel overview-widget" data-dashboard-widget="clock" aria-labelledby="overview-clock-title">
+          <h3 id="overview-clock-title">Date &amp; time</h3>
+          <time class="overview-clock-time" id="overview-clock-time"></time>
+          <div class="overview-clock-date" id="overview-clock-date"></div>
+        </section>
+        <section class="overview-panel overview-widget overview-widget-music" data-dashboard-widget="music" aria-labelledby="overview-music-title">
+          <h3 id="overview-music-title">Music player</h3>
+          <form onsubmit="saveMusicSource(event)">
+            <label class="sr-only" for="music-source-url">Direct audio URL</label>
+            <input id="music-source-url" type="url" placeholder="Paste a direct audio URL">
+            <button class="search-clear" type="submit">Load</button>
+          </form>
+          <small class="settings-hint">Use a direct audio file link. Playback controls appear when a source is loaded.</small>
+          <audio id="dashboard-audio-player" controls preload="none" hidden></audio>
+          <p class="app-editor-error" id="music-player-error" role="status"></p>
+        </section>
+        </div>
       </section>
+
+      <dialog class="search-dialog dashboard-widget-editor" id="dashboard-widget-dialog" aria-labelledby="dashboard-widget-title">
+        <div class="search-dialog-header">
+          <h2 id="dashboard-widget-title">Customize dashboard widgets</h2>
+          <button class="search-dialog-close" type="button" aria-label="Close widget editor" onclick="closeDashboardWidgetEditor()">&#215;</button>
+        </div>
+        <p>Choose which widgets to show and arrange their order. Your choices are saved for this account on this device.</p>
+        <ul class="dashboard-widget-list" id="dashboard-widget-list"></ul>
+        <div class="search-dialog-actions">
+          <button class="search-clear" type="button" onclick="closeDashboardWidgetEditor()">Done</button>
+        </div>
+      </dialog>
 
       <section class="settings-page" id="settings-page" aria-labelledby="settings-title" hidden>
         <div>
@@ -2274,7 +2461,7 @@
                 onchange="importDashboardBackup(event)"
               >
             </div>
-            <small class="settings-hint">Includes tickets, notes, reminders, calendar settings, appearance, and table widths.</small>
+            <small class="settings-hint">Includes tickets, notes, reminders, calendar settings, appearance, table widths, private apps, and dashboard widget and music preferences.</small>
           </div>
           <section class="settings-danger-zone" aria-label="Ticket deletion">
             <h3>Ticket deletion</h3>
@@ -2607,6 +2794,9 @@
       const colorBlindStorageKey = "ticket_dashboard_color_blind";
       const columnWidthsStorageKey = "ticket_dashboard_column_widths";
       const savedFiltersStorageKey = "ticket_dashboard_saved_filters";
+      const personalWebsiteAppsStorageKey = "ticket_dashboard_private_website_apps";
+      const dashboardWidgetsStorageKey = "ticket_dashboard_widgets";
+      const dashboardMusicStorageKey = "ticket_dashboard_music";
       const websiteAppsStorageKey = "website_launcher_apps";
       const syncWorkspaceStorageKey = "website_launcher_workspace_id";
       const supabaseProjectConfig = {
@@ -2627,6 +2817,49 @@
       const ticketPageSize = 20;
       const minimumColumnWidth = 90;
       const defaultColumnWidths = [90, 110, 150, 140, 110, 120, 140, 320];
+      const dashboardWidgetDefinitions = [
+        { id: "ticket-stats", label: "Ticket summary" },
+        { id: "ticket-status", label: "Tickets by status" },
+        { id: "ticket-priority", label: "Tickets by priority" },
+        { id: "ticket-age", label: "Active ticket age" },
+        { id: "ticket-activity", label: "Recent ticket activity" },
+        { id: "recent-tickets", label: "Recently updated tickets" },
+        { id: "calendar", label: "Upcoming reminders" },
+        { id: "clock", label: "Date and time" },
+        { id: "music", label: "Music player" },
+      ];
+      const defaultDashboardWidgetIds = dashboardWidgetDefinitions.map(({ id }) => id);
+
+      function getUserStorageKey(prefix, userId = syncUser?.id) {
+        return `${prefix}_${userId ? encodeURIComponent(userId) : "guest"}`;
+      }
+
+      function readPersonalWebsiteApps(userId = syncUser?.id) {
+        return readArrayStorage(getUserStorageKey(personalWebsiteAppsStorageKey, userId))
+          .filter((app) => app && typeof app.name === "string" && typeof app.url === "string")
+          .map((app) => ({
+            id: String(app.id || ""),
+            name: app.name.trim().slice(0, 40),
+            url: normalizeWebsiteUrl(app.url),
+          }))
+          .filter((app) => app.id && app.name && app.url);
+      }
+
+      function readDashboardWidgetPreferences(userId = syncUser?.id) {
+        const stored = readJsonStorage(getUserStorageKey(dashboardWidgetsStorageKey, userId), null);
+        const storedOrder = Array.isArray(stored?.order)
+          ? stored.order.filter((id) => defaultDashboardWidgetIds.includes(id))
+          : [];
+        const order = [...new Set([...storedOrder, ...defaultDashboardWidgetIds])];
+        const enabled = Array.isArray(stored?.enabled)
+          ? defaultDashboardWidgetIds.filter((id) => stored.enabled.includes(id))
+          : [...defaultDashboardWidgetIds];
+        return { order, enabled };
+      }
+
+      function readMusicSourceUrl(userId = syncUser?.id) {
+        return normalizeWebsiteUrl(localStorage.getItem(getUserStorageKey(dashboardMusicStorageKey, userId)));
+      }
       function readJsonStorage(key, fallback) {
         try {
           const value = JSON.parse(localStorage.getItem(key) || "null");
@@ -2675,6 +2908,9 @@
       let localWebsiteApps = websiteApps.map((app) => ({ ...app }));
       let supabaseClient = null;
       let syncUser = null;
+      let personalWebsiteApps = readPersonalWebsiteApps();
+      let dashboardWidgetPreferences = readDashboardWidgetPreferences();
+      let musicSourceUrl = readMusicSourceUrl();
       let clerkInstance = null;
       let clerkLoadPromise = null;
       let clerkListenerAttached = false;
@@ -4424,7 +4660,15 @@
           username: user.username,
           email: user.primaryEmailAddress?.emailAddress || user.emailAddresses?.[0]?.emailAddress || "",
         } : null;
-        if (previousUserId && previousUserId !== syncUser?.id) clearSyncWorkspace();
+        if (previousUserId !== syncUser?.id) {
+          if (previousUserId) clearSyncWorkspace();
+          personalWebsiteApps = readPersonalWebsiteApps();
+          dashboardWidgetPreferences = readDashboardWidgetPreferences();
+          musicSourceUrl = readMusicSourceUrl();
+          updateMusicPlayer();
+          renderWebsiteApps();
+          renderDashboard();
+        }
 
         document.getElementById("sync-sign-out-button").hidden = !session || !user;
         document.getElementById("sync-workspace-panel").hidden = true;
@@ -4667,24 +4911,29 @@
         const grid = document.getElementById("custom-app-grid");
         const existingApps = grid.querySelectorAll("[data-website-app]");
         existingApps.forEach((app) => app.remove());
-        websiteApps.forEach((app, index) => {
+        const apps = [
+          ...websiteApps.map((app) => ({ ...app, private: false })),
+          ...personalWebsiteApps.map((app) => ({ ...app, private: true })),
+        ];
+        apps.forEach((app, index) => {
           const url = new URL(app.url);
           const tile = document.createElement("article");
           tile.className = "launcher-app";
           tile.dataset.websiteApp = app.id;
+          tile.dataset.privateApp = String(app.private);
           tile.dataset.tone = String(index % 4 + 1);
           tile.innerHTML = `
             <button class="launcher-app-open" type="button" onclick="launchWebsiteApp('${escapeAttribute(app.id)}')">
               <span class="launcher-app-icon" aria-hidden="true">${escapeHtml(Array.from(app.name)[0].toUpperCase())}</span>
               <span class="launcher-app-name">${escapeHtml(app.name)}</span>
-              <span class="launcher-app-type">${escapeHtml(url.hostname)}</span>
+              <span class="launcher-app-type">${app.private ? "Private · " : ""}${escapeHtml(url.hostname)}</span>
             </button>
             <button
               class="launcher-remove"
               type="button"
               aria-label="Remove ${escapeAttribute(app.name)}"
               title="Remove ${escapeAttribute(app.name)}"
-              onclick="removeWebsiteApp('${escapeAttribute(app.id)}')"
+              onclick="removeWebsiteApp('${escapeAttribute(app.id)}', ${app.private})"
             >×</button>
           `;
           grid.append(tile);
@@ -4695,6 +4944,12 @@
         const dialog = document.getElementById("app-editor-dialog");
         document.getElementById("app-editor-error").textContent = "";
         document.getElementById("app-editor-form").reset();
+        const sharedOption = document.getElementById("shared-app-option");
+        sharedOption.disabled = !activeSyncWorkspace;
+        sharedOption.textContent = activeSyncWorkspace
+          ? `Everyone in ${activeSyncWorkspace.name} (shared)`
+          : "Everyone in my shared space (sign in first)";
+        document.getElementById("app-visibility").value = "private";
         dialog.showModal();
         document.getElementById("app-name").focus();
       }
@@ -4714,6 +4969,26 @@
         }
 
         const appName = name.slice(0, 40);
+        const visibility = document.getElementById("app-visibility").value;
+        if (visibility === "shared" && (!activeSyncWorkspace || !supabaseClient)) {
+          error.textContent = "Sign in and join a shared space before adding a shared app.";
+          return;
+        }
+        if (visibility === "private") {
+          personalWebsiteApps.push({
+            id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+            name: appName,
+            url,
+          });
+          localStorage.setItem(
+            getUserStorageKey(personalWebsiteAppsStorageKey),
+            JSON.stringify(personalWebsiteApps)
+          );
+          renderWebsiteApps();
+          closeAppEditor();
+          return;
+        }
+
         if (activeSyncWorkspace && supabaseClient) {
           try {
             const { data, error: insertError } = await supabaseClient.from("clerk_launcher_apps")
@@ -4747,7 +5022,7 @@
       }
 
       function launchWebsiteApp(id) {
-        const app = websiteApps.find((item) => item.id === id);
+        const app = [...websiteApps, ...personalWebsiteApps].find((item) => item.id === id);
         if (!app) return;
         const url = normalizeWebsiteUrl(app.url);
         if (!url) {
@@ -4757,10 +5032,11 @@
         window.open(url, "_blank", "noopener,noreferrer");
       }
 
-      async function removeWebsiteApp(id) {
-        const app = websiteApps.find((item) => item.id === id);
+      async function removeWebsiteApp(id, isPrivate = false) {
+        const appList = isPrivate ? personalWebsiteApps : websiteApps;
+        const app = appList.find((item) => item.id === id);
         if (!app || !window.confirm(`Remove "${app.name}" from your apps?`)) return;
-        if (activeSyncWorkspace && supabaseClient) {
+        if (!isPrivate && activeSyncWorkspace && supabaseClient) {
           const { error } = await supabaseClient
             .from("clerk_launcher_apps")
             .delete()
@@ -4771,8 +5047,16 @@
             return;
           }
         }
-        websiteApps = websiteApps.filter((item) => item.id !== id);
-        if (!activeSyncWorkspace) {
+        if (isPrivate) {
+          personalWebsiteApps = personalWebsiteApps.filter((item) => item.id !== id);
+          localStorage.setItem(
+            getUserStorageKey(personalWebsiteAppsStorageKey),
+            JSON.stringify(personalWebsiteApps)
+          );
+        } else {
+          websiteApps = websiteApps.filter((item) => item.id !== id);
+        }
+        if (!isPrivate && !activeSyncWorkspace) {
           localWebsiteApps = websiteApps.map((item) => ({ ...item }));
           localStorage.setItem(websiteAppsStorageKey, JSON.stringify(localWebsiteApps));
         }
@@ -4799,6 +5083,7 @@
           hour: "numeric",
           minute: "2-digit",
         });
+        updateDashboardClock();
       }
 
       function setActivePage(page) {
@@ -6034,7 +6319,173 @@
             </article>
           `).join("")
           : '<p class="overview-empty">No tickets yet. Create a ticket to see your activity here.</p>';
+        renderDashboardWidgets();
+        renderDashboardCalendarWidget();
       }
+
+      function saveDashboardWidgetPreferences() {
+        localStorage.setItem(
+          getUserStorageKey(dashboardWidgetsStorageKey),
+          JSON.stringify(dashboardWidgetPreferences)
+        );
+      }
+
+      function renderDashboardWidgets() {
+        const layout = document.getElementById("overview-widget-layout");
+        const widgets = new Map(
+          [...layout.querySelectorAll("[data-dashboard-widget]")]
+            .map((widget) => [widget.dataset.dashboardWidget, widget])
+        );
+        dashboardWidgetPreferences.order.forEach((id) => {
+          const widget = widgets.get(id);
+          if (!widget) return;
+          widget.hidden = !dashboardWidgetPreferences.enabled.includes(id);
+          layout.append(widget);
+        });
+
+        const widgetList = document.getElementById("dashboard-widget-list");
+        widgetList.innerHTML = dashboardWidgetPreferences.order.map((id, index) => {
+          const definition = dashboardWidgetDefinitions.find((widget) => widget.id === id);
+          if (!definition) return "";
+          return `
+            <li class="dashboard-widget-option">
+              <label for="dashboard-widget-${id}">
+                <input
+                  id="dashboard-widget-${id}"
+                  type="checkbox"
+                  ${dashboardWidgetPreferences.enabled.includes(id) ? "checked" : ""}
+                  onchange="setDashboardWidgetEnabled('${id}', this.checked)"
+                >
+                ${escapeHtml(definition.label)}
+              </label>
+              <span class="dashboard-widget-order">
+                <button type="button" aria-label="Move ${escapeAttribute(definition.label)} up" ${index === 0 ? "disabled" : ""} onclick="moveDashboardWidget('${id}', -1)">↑</button>
+                <button type="button" aria-label="Move ${escapeAttribute(definition.label)} down" ${index === dashboardWidgetPreferences.order.length - 1 ? "disabled" : ""} onclick="moveDashboardWidget('${id}', 1)">↓</button>
+              </span>
+            </li>
+          `;
+        }).join("");
+      }
+
+      function openDashboardWidgetEditor() {
+        renderDashboardWidgets();
+        document.getElementById("dashboard-widget-dialog").showModal();
+      }
+
+      function closeDashboardWidgetEditor() {
+        document.getElementById("dashboard-widget-dialog").close();
+      }
+
+      function setDashboardWidgetEnabled(id, enabled) {
+        if (!defaultDashboardWidgetIds.includes(id)) return;
+        dashboardWidgetPreferences.enabled = enabled
+          ? [...new Set([...dashboardWidgetPreferences.enabled, id])]
+          : dashboardWidgetPreferences.enabled.filter((widgetId) => widgetId !== id);
+        saveDashboardWidgetPreferences();
+        renderDashboardWidgets();
+      }
+
+      function moveDashboardWidget(id, offset) {
+        const position = dashboardWidgetPreferences.order.indexOf(id);
+        const nextPosition = position + offset;
+        if (position < 0 || nextPosition < 0 || nextPosition >= dashboardWidgetPreferences.order.length) return;
+        const order = [...dashboardWidgetPreferences.order];
+        [order[position], order[nextPosition]] = [order[nextPosition], order[position]];
+        dashboardWidgetPreferences.order = order;
+        saveDashboardWidgetPreferences();
+        renderDashboardWidgets();
+      }
+
+      function renderDashboardCalendarWidget() {
+        const now = Date.now();
+        const upcoming = getCalendarEvents()
+          .filter((event) => event.type !== "closed" && event.date.getTime() >= now)
+          .slice(0, 5);
+        document.getElementById("overview-calendar-list").innerHTML = upcoming.length
+          ? upcoming.map((event) => {
+            const title = event.type === "note-reminder"
+              ? `Note: ${event.noteReminder.note}`
+              : `Ticket ${event.ticket.ticketNumber || ""} · ${event.ticket.shortDescription || "Reminder"}`;
+            return `
+              <div class="overview-widget-calendar-item">
+                <strong>${escapeHtml(title)}</strong>
+                <small>${escapeHtml(event.date.toLocaleString(undefined, {
+                  weekday: "short",
+                  month: "short",
+                  day: "numeric",
+                  hour: "numeric",
+                  minute: "2-digit",
+                }))}</small>
+              </div>
+            `;
+          }).join("")
+          : '<p class="overview-empty">No upcoming reminders.</p>';
+      }
+
+      function updateDashboardClock() {
+        const now = new Date();
+        document.getElementById("overview-clock-time").textContent = now.toLocaleTimeString(undefined, {
+          hour: "numeric",
+          minute: "2-digit",
+        });
+        document.getElementById("overview-clock-date").textContent = now.toLocaleDateString(undefined, {
+          weekday: "long",
+          month: "long",
+          day: "numeric",
+          year: "numeric",
+        });
+      }
+
+      function updateMusicPlayer() {
+        const player = document.getElementById("dashboard-audio-player");
+        document.getElementById("music-source-url").value = musicSourceUrl;
+        document.getElementById("music-player-error").textContent = "";
+        player.hidden = !musicSourceUrl;
+        if (musicSourceUrl) {
+          player.src = musicSourceUrl;
+          player.load();
+        } else {
+          player.pause();
+          player.removeAttribute("src");
+          player.load();
+        }
+      }
+
+      function saveMusicSource(event) {
+        event.preventDefault();
+        const player = document.getElementById("dashboard-audio-player");
+        const error = document.getElementById("music-player-error");
+        const input = document.getElementById("music-source-url");
+        const enteredUrl = input.value.trim();
+        error.textContent = "";
+        if (!enteredUrl) {
+          musicSourceUrl = "";
+          localStorage.removeItem(getUserStorageKey(dashboardMusicStorageKey));
+          player.pause();
+          player.removeAttribute("src");
+          player.load();
+          player.hidden = true;
+          error.textContent = "Music source cleared.";
+          return;
+        }
+        const url = normalizeWebsiteUrl(enteredUrl);
+        if (!url) {
+          error.textContent = "Enter a valid http or https link to a playable audio file.";
+          return;
+        }
+        musicSourceUrl = url;
+        localStorage.setItem(getUserStorageKey(dashboardMusicStorageKey), musicSourceUrl);
+        player.src = musicSourceUrl;
+        player.hidden = false;
+        player.load();
+      }
+
+      document.getElementById("dashboard-audio-player").addEventListener("error", () => {
+        if (document.getElementById("dashboard-audio-player").currentSrc) {
+          document.getElementById("music-player-error").textContent =
+            "This audio source could not be played. Try a direct audio file link.";
+        }
+      });
 
       function toLocalDateTimeValue(date) {
         const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60 * 1000);
@@ -6051,6 +6502,7 @@
         updateCalendarCurrentTime();
       }, 1000);
       setInterval(checkHypredAppReminder, 30 * 1000);
+      updateMusicPlayer();
       updateTabletClock();
       setInterval(updateTabletClock, 60 * 1000);
       document.getElementById("app-editor-form").addEventListener("submit", saveWebsiteApp);

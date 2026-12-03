@@ -1901,6 +1901,10 @@
         display: none;
       }
 
+      .launcher-app-source[hidden] {
+        display: none !important;
+      }
+
       .launcher-canvas [data-layout-item] {
         min-width: 0;
         min-height: 0;
@@ -1919,6 +1923,7 @@
       }
 
       .launcher-canvas .launcher-app {
+        position: relative;
         display: grid;
         align-content: start;
         justify-items: center;
@@ -1987,6 +1992,7 @@
       .launcher-canvas [data-layout-item].launcher-item-dragging {
         z-index: 2;
         opacity: 0.55;
+        will-change: transform;
       }
 
       .launcher-canvas.launcher-drop-active {
@@ -2496,10 +2502,11 @@
           <div class="tablet-greeting-actions">
             <button class="tablet-add-app" type="button" onclick="openDashboardWidgetEditor()">Customize widgets</button>
             <button class="tablet-add-app" type="button" onclick="openWallpaperEditor()">Change background</button>
+            <button class="tablet-add-app" id="toggle-launcher-apps" type="button" aria-pressed="false" onclick="toggleLauncherApps()">Hide apps</button>
             <button class="tablet-add-app" type="button" onclick="openAppEditor()">＋ Add website</button>
           </div>
         </section>
-        <h2 class="launcher-canvas-heading">Your apps and widgets · Drag to arrange, resize widgets from the corner</h2>
+        <h2 class="launcher-canvas-heading">Your apps and widgets · Drag to arrange and resize from the corner</h2>
         <div class="launcher-canvas" id="launcher-canvas" aria-label="Your apps and widgets">
         <section class="launcher-app-source" id="tablet-apps-section" aria-labelledby="tablet-apps-title">
           <h2 id="tablet-apps-title">Your apps</h2>
@@ -5546,6 +5553,18 @@
             handle.textContent = "⠿";
             tile.append(handle);
           }
+          if (!tile.querySelector(".launcher-resize-handle")) {
+            const resizeHandle = document.createElement("button");
+            resizeHandle.className = "launcher-resize-handle";
+            resizeHandle.type = "button";
+            resizeHandle.title = "Drag to resize app";
+            resizeHandle.setAttribute(
+              "aria-label",
+              `Drag to resize ${tile.querySelector(".launcher-app-name")?.textContent || "app"}`
+            );
+            resizeHandle.textContent = "◢";
+            tile.append(resizeHandle);
+          }
         });
         renderLauncherLayout();
       }
@@ -5652,6 +5671,14 @@
         localStorage.setItem(getUserStorageKey(launcherLayoutStorageKey), JSON.stringify(launcherLayout));
       }
 
+      function toggleLauncherApps() {
+        const appsSection = document.getElementById("tablet-apps-section");
+        const button = document.getElementById("toggle-launcher-apps");
+        appsSection.hidden = !appsSection.hidden;
+        button.textContent = appsSection.hidden ? "Show apps" : "Hide apps";
+        button.setAttribute("aria-pressed", String(appsSection.hidden));
+      }
+
       function startLauncherDrag(event) {
         const handle = event.target.closest(".launcher-drag-handle, .launcher-resize-handle");
         if (!handle || event.button !== 0) return;
@@ -5661,7 +5688,6 @@
         const previous = launcherLayout[itemId];
         if (!previous) return;
         const mode = handle.classList.contains("launcher-resize-handle") ? "resize" : "move";
-        if (mode === "resize" && !item.dataset.dashboardWidget) return;
         event.preventDefault();
         activeLauncherDrag = {
           pointerId: event.pointerId,
@@ -5678,6 +5704,16 @@
         };
         item.classList.add("launcher-item-dragging");
         document.getElementById("launcher-canvas").classList.add("launcher-drop-active");
+      }
+
+      function moveLauncherDrag(event) {
+        if (
+          !activeLauncherDrag ||
+          activeLauncherDrag.pointerId !== event.pointerId ||
+          activeLauncherDrag.mode !== "move"
+        ) return;
+        const { item, startX, startY } = activeLauncherDrag;
+        item.style.transform = `translate3d(${event.clientX - startX}px, ${event.clientY - startY}px, 0)`;
       }
 
       function finishLauncherDrag(event) {
@@ -5711,7 +5747,9 @@
         if (mode === "resize") {
           const columnDelta = Math.round((event.clientX - startX) / (columnWidth + gap));
           const rowDelta = Math.round((event.clientY - startY) / (120 + gap));
-          const minimumSpan = columns >= 6 ? 3 : 2;
+          const minimumSpan = item.dataset.dashboardWidget
+            ? columns >= 6 ? 3 : 2
+            : 1;
           const span = Math.max(minimumSpan, Math.min(columns, startingPosition.span + columnDelta));
           rowSpan = Math.max(1, Math.min(100, startingPosition.rowSpan + rowDelta));
           desired = {
@@ -5735,13 +5773,16 @@
           launcherLayout[itemId] = {
             ...position,
             span: mode === "resize" ? desired.span : previous.span,
-            ...(item.dataset.dashboardWidget ? { rowSpan } : {}),
+            ...(item.dataset.dashboardWidget || mode === "resize" || Number.isInteger(previous.rowSpan)
+              ? { rowSpan }
+              : {}),
           };
           saveLauncherLayout();
         } catch (error) {
           launcherLayout[itemId] = previous;
-          pop(`Could not move this item: ${error.message}`);
+          pop(`Could not update this item: ${error.message}`);
         }
+        item.style.removeProperty("transform");
         item.classList.remove("launcher-item-dragging");
         canvas.classList.remove("launcher-drop-active");
         activeLauncherDrag = null;
@@ -5750,6 +5791,7 @@
 
       function cancelLauncherDrag(event) {
         if (!activeLauncherDrag || activeLauncherDrag.pointerId !== event.pointerId) return;
+        activeLauncherDrag.item.style.removeProperty("transform");
         activeLauncherDrag.item.classList.remove("launcher-item-dragging");
         document.getElementById("launcher-canvas").classList.remove("launcher-drop-active");
         activeLauncherDrag = null;
@@ -5758,6 +5800,7 @@
       function initializeLauncherDragging() {
         const canvas = document.getElementById("launcher-canvas");
         canvas.addEventListener("pointerdown", startLauncherDrag);
+        window.addEventListener("pointermove", moveLauncherDrag);
         window.addEventListener("pointerup", finishLauncherDrag);
         window.addEventListener("pointercancel", cancelLauncherDrag);
         window.addEventListener("resize", renderLauncherLayout);

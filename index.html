@@ -1572,12 +1572,6 @@
         gap: 9px;
       }
 
-      .dashboard-widget-order {
-        display: flex;
-        gap: 5px;
-      }
-
-      .dashboard-widget-order button,
       .dashboard-widget-editor button {
         padding: 6px 9px;
         border: 1px solid #cbd5e1;
@@ -1591,7 +1585,6 @@
         border-color: #3a4351;
       }
 
-      .dark-mode .dashboard-widget-order button,
       .dark-mode .dashboard-widget-editor button {
         color: #e5e7eb;
         border-color: #485365;
@@ -1706,6 +1699,19 @@
         font-family: Inter, "Segoe UI", Arial, sans-serif;
       }
 
+      .tablet-wallpaper-video {
+        position: absolute;
+        z-index: -2;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      .tablet-wallpaper-video[hidden] {
+        display: none;
+      }
+
       .tablet-home::before {
         position: absolute;
         z-index: -1;
@@ -1730,6 +1736,10 @@
 
       .tablet-home[data-wallpaper-color]:not([data-wallpaper])::before {
         background-image: linear-gradient(135deg, var(--tablet-wallpaper-color), #25214a);
+      }
+
+      .tablet-home[data-wallpaper-video]::before {
+        background: linear-gradient(rgb(10 19 35 / 35%), rgb(10 19 35 / 54%));
       }
 
       .tablet-home[data-wallpaper-motion="on"]::before {
@@ -1860,45 +1870,124 @@
         background: rgb(255 255 255 / 20%);
       }
 
-      .tablet-widgets {
-        margin-top: 40px;
+      .launcher-canvas-heading {
+        margin: 0 0 14px;
+        color: rgb(255 255 255 / 68%);
+        font-size: 0.8rem;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
       }
 
-      .tablet-home-section-heading {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
+      .launcher-canvas {
+        display: grid;
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+        grid-auto-rows: 120px;
+        grid-auto-flow: row;
+        gap: 14px;
+        align-items: stretch;
+        min-height: 340px;
       }
 
-      .tablet-section-move,
-      .launcher-app-order button {
-        border: 1px solid rgb(255 255 255 / 28%);
+      .launcher-app-source,
+      .launcher-app-source .app-launcher-grid,
+      .tablet-widgets,
+      .tablet-widgets .overview-widget-layout {
+        display: contents;
+      }
+
+      .launcher-app-source > h2,
+      .tablet-widgets > h2 {
+        display: none;
+      }
+
+      .launcher-canvas [data-layout-item] {
+        min-width: 0;
+        min-height: 0;
+        margin: 0;
+      }
+
+      .launcher-canvas .overview-widget {
+        position: relative;
+        overflow: auto;
+        backdrop-filter: blur(14px);
+        background: rgb(255 255 255 / 91%);
+      }
+
+      .dark-mode .launcher-canvas .overview-widget {
+        background: rgb(36 43 54 / 92%);
+      }
+
+      .launcher-canvas .launcher-app {
+        display: grid;
+        align-content: start;
+        justify-items: center;
+        gap: 8px;
+        padding: 16px 8px;
+        border: 1px solid rgb(255 255 255 / 16%);
+        border-radius: 16px;
+        background: rgb(255 255 255 / 8%);
+        backdrop-filter: blur(12px);
+      }
+
+      .launcher-drag-handle {
+        position: absolute;
+        z-index: 1;
+        top: 6px;
+        right: 6px;
+        display: grid;
+        width: 30px;
+        height: 30px;
+        place-items: center;
+        border: 1px solid rgb(255 255 255 / 32%);
         border-radius: 8px;
         color: #fff;
-        background: rgb(255 255 255 / 10%);
+        background: rgb(16 36 59 / 68%);
         font: inherit;
-        cursor: pointer;
+        cursor: grab;
+        touch-action: none;
       }
 
-      .tablet-section-move {
-        padding: 6px 10px;
-        font-size: 0.78rem;
+      .launcher-canvas .overview-widget .launcher-drag-handle {
+        color: #263445;
+        border-color: #d3dce6;
+        background: rgb(255 255 255 / 88%);
       }
 
-      .tablet-section-move:disabled,
-      .launcher-app-order button:disabled {
-        opacity: 0.45;
-        cursor: default;
+      .dark-mode .launcher-canvas .overview-widget .launcher-drag-handle {
+        color: #e5e7eb;
+        border-color: #485365;
+        background: rgb(28 34 44 / 90%);
       }
 
-      .tablet-widgets .overview-widget-layout {
-        grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+      .launcher-canvas [data-layout-item].launcher-item-dragging {
+        z-index: 2;
+        opacity: 0.55;
       }
 
-      .tablet-widgets .overview-stats.overview-widget,
-      .tablet-widgets .overview-widget-recent {
-        grid-column: 1 / -1;
+      .launcher-canvas.launcher-drop-active {
+        outline: 2px dashed rgb(255 255 255 / 58%);
+        outline-offset: 6px;
+      }
+
+      .launcher-drag-handle {
+        left: 6px;
+        right: auto;
+      }
+
+      .launcher-canvas .overview-widget .launcher-drag-handle {
+        left: auto;
+        right: 6px;
+      }
+
+      @media (max-width: 700px) {
+        .launcher-canvas {
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+
+        .launcher-canvas .overview-stats {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
       }
 
       .tablet-widgets .overview-widget-music form {
@@ -2100,20 +2189,6 @@
         background: #c64055;
         font-size: 1rem;
         cursor: pointer;
-      }
-
-      .launcher-app-order {
-        display: flex;
-        justify-content: center;
-        gap: 5px;
-        margin-top: -6px;
-      }
-
-      .launcher-app-order button {
-        width: 28px;
-        height: 24px;
-        padding: 0;
-        font-size: 0.78rem;
       }
 
       .tablet-home-footer {
@@ -2377,6 +2452,7 @@
       </section>
     </div>
     <main id="tablet-home" class="tablet-home" aria-label="Website app launcher">
+      <video class="tablet-wallpaper-video" id="tablet-wallpaper-video" muted loop playsinline aria-hidden="true" hidden></video>
       <div class="tablet-shell">
         <div class="tablet-status-bar">
           <span class="tablet-status-brand">MY SPACE</span>
@@ -2399,20 +2475,19 @@
             <button class="tablet-add-app" type="button" onclick="openAppEditor()">＋ Add website</button>
           </div>
         </section>
-        <section id="tablet-apps-section" aria-labelledby="tablet-apps-title">
-          <div class="tablet-home-section-heading">
-            <h2 class="tablet-section-label" id="tablet-apps-title">Your apps</h2>
-            <button class="tablet-section-move" id="move-apps-section" type="button" onclick="moveLauncherSection('apps')"></button>
-          </div>
+        <h2 class="launcher-canvas-heading">Your apps and widgets · Drag the handle to arrange</h2>
+        <div class="launcher-canvas" id="launcher-canvas" aria-label="Your apps and widgets">
+        <section class="launcher-app-source" id="tablet-apps-section" aria-labelledby="tablet-apps-title">
+          <h2 id="tablet-apps-title">Your apps</h2>
           <div class="app-launcher-grid" id="custom-app-grid">
-            <article class="launcher-app" data-launcher-app="dashboard">
+            <article class="launcher-app" data-launcher-app="dashboard" data-layout-item="app:dashboard">
               <button class="launcher-app-open" type="button" onclick="openDashboardApp('overview')">
                 <span class="launcher-app-icon" aria-hidden="true">▦</span>
                 <span class="launcher-app-name">Ticket Dashboard</span>
                 <span class="launcher-app-type">Workspace</span>
               </button>
             </article>
-            <article class="launcher-app" data-tone="2" data-launcher-app="calendar">
+            <article class="launcher-app" data-tone="2" data-launcher-app="calendar" data-layout-item="app:calendar">
               <button class="launcher-app-open" type="button" onclick="openDashboardApp('calendar')">
                 <span class="launcher-app-icon" aria-hidden="true">▣</span>
                 <span class="launcher-app-name">Calendar</span>
@@ -2422,12 +2497,9 @@
           </div>
         </section>
         <section class="tablet-widgets" id="tablet-widgets-section" aria-labelledby="tablet-widgets-title">
-          <div class="tablet-home-section-heading">
-            <h2 class="tablet-section-label" id="tablet-widgets-title">Your widgets</h2>
-            <button class="tablet-section-move" id="move-widgets-section" type="button" onclick="moveLauncherSection('widgets')"></button>
-          </div>
+          <h2 id="tablet-widgets-title">Your widgets</h2>
           <div class="overview-widget-layout" id="overview-widget-layout">
-            <div class="overview-stats overview-widget" data-dashboard-widget="ticket-stats" aria-label="Ticket summary">
+            <div class="overview-stats overview-widget" data-dashboard-widget="ticket-stats" data-layout-item="widget:ticket-stats" aria-label="Ticket summary">
               <article class="overview-stat">
                 <span class="overview-stat-label">Total tickets</span>
                 <strong class="overview-stat-value" id="overview-total">0</strong>
@@ -2445,37 +2517,37 @@
                 <strong class="overview-stat-value" id="overview-reminders">0</strong>
               </article>
             </div>
-            <section class="overview-panel overview-widget" data-dashboard-widget="ticket-status" aria-labelledby="overview-status-title">
+            <section class="overview-panel overview-widget" data-dashboard-widget="ticket-status" data-layout-item="widget:ticket-status" aria-labelledby="overview-status-title">
               <h3 id="overview-status-title">Tickets by status</h3>
               <div class="overview-breakdown" id="overview-status-breakdown"></div>
             </section>
-            <section class="overview-panel overview-priority overview-widget" data-dashboard-widget="ticket-priority" aria-labelledby="overview-priority-title">
+            <section class="overview-panel overview-priority overview-widget" data-dashboard-widget="ticket-priority" data-layout-item="widget:ticket-priority" aria-labelledby="overview-priority-title">
               <h3 id="overview-priority-title">Tickets by priority</h3>
               <div class="overview-breakdown" id="overview-priority-breakdown"></div>
             </section>
-            <section class="overview-panel overview-chart overview-widget" data-dashboard-widget="ticket-age" aria-labelledby="overview-age-title">
+            <section class="overview-panel overview-chart overview-widget" data-dashboard-widget="ticket-age" data-layout-item="widget:ticket-age" aria-labelledby="overview-age-title">
               <h3 id="overview-age-title">Active ticket age</h3>
               <div class="overview-chart-bars overview-chart-age" id="overview-age-chart"></div>
             </section>
-            <section class="overview-panel overview-chart overview-widget" data-dashboard-widget="ticket-activity" aria-labelledby="overview-activity-title">
+            <section class="overview-panel overview-chart overview-widget" data-dashboard-widget="ticket-activity" data-layout-item="widget:ticket-activity" aria-labelledby="overview-activity-title">
               <h3 id="overview-activity-title">Updated in the last 7 days</h3>
               <div class="overview-chart-bars" id="overview-activity-chart"></div>
             </section>
-            <section class="overview-panel overview-widget overview-widget-recent" data-dashboard-widget="recent-tickets" aria-labelledby="overview-recent-title">
+            <section class="overview-panel overview-widget overview-widget-recent" data-dashboard-widget="recent-tickets" data-layout-item="widget:recent-tickets" aria-labelledby="overview-recent-title">
               <h3 id="overview-recent-title">Recently updated</h3>
               <div class="overview-recent" id="overview-recent"></div>
             </section>
-            <section class="overview-panel overview-widget" data-dashboard-widget="calendar" aria-labelledby="overview-calendar-title">
+            <section class="overview-panel overview-widget" data-dashboard-widget="calendar" data-layout-item="widget:calendar" aria-labelledby="overview-calendar-title">
               <h3 id="overview-calendar-title">Upcoming reminders</h3>
               <div class="overview-widget-calendar-list" id="overview-calendar-list"></div>
               <button class="search-clear" type="button" onclick="openDashboardApp('calendar')">Open calendar</button>
             </section>
-            <section class="overview-panel overview-widget" data-dashboard-widget="clock" aria-labelledby="overview-clock-title">
+            <section class="overview-panel overview-widget" data-dashboard-widget="clock" data-layout-item="widget:clock" aria-labelledby="overview-clock-title">
               <h3 id="overview-clock-title">Date &amp; time</h3>
               <time class="overview-clock-time" id="overview-clock-time"></time>
               <div class="overview-clock-date" id="overview-clock-date"></div>
             </section>
-            <section class="overview-panel overview-widget overview-widget-music" data-dashboard-widget="music" aria-labelledby="overview-music-title">
+            <section class="overview-panel overview-widget overview-widget-music" data-dashboard-widget="music" data-layout-item="widget:music" aria-labelledby="overview-music-title">
               <h3 id="overview-music-title">Music player</h3>
               <form onsubmit="saveMusicSource(event)">
                 <label class="sr-only" for="music-source-url">Direct audio URL</label>
@@ -2491,7 +2563,7 @@
               </div>
               <p class="app-editor-error" id="music-player-error" role="status"></p>
             </section>
-            <section class="overview-panel overview-widget overview-widget-youtube" data-dashboard-widget="youtube" aria-labelledby="overview-youtube-title">
+            <section class="overview-panel overview-widget overview-widget-youtube" data-dashboard-widget="youtube" data-layout-item="widget:youtube" aria-labelledby="overview-youtube-title">
               <h3 id="overview-youtube-title">YouTube music</h3>
               <form onsubmit="saveYoutubeVideo(event)">
                 <label class="sr-only" for="youtube-video-url">YouTube video URL</label>
@@ -2511,6 +2583,7 @@
             </section>
           </div>
         </section>
+        </div>
         <footer class="tablet-home-footer">Your personal launchpad</footer>
       </div>
     </main>
@@ -2549,6 +2622,9 @@
       <label for="wallpaper-image-file">Wallpaper image</label>
       <input id="wallpaper-image-file" type="file" accept="image/*" onchange="saveWallpaperImage(event)">
       <button type="button" onclick="removeWallpaperImage()">Remove wallpaper image</button>
+      <label for="wallpaper-video-file">Live wallpaper video (MP4, up to 50 MB)</label>
+      <input id="wallpaper-video-file" type="file" accept="video/mp4,.mp4" onchange="saveWallpaperVideo(event)">
+      <button type="button" onclick="removeWallpaperVideo()">Remove live wallpaper video</button>
       <label>
         <input id="wallpaper-motion" type="checkbox" onchange="saveWallpaperMotion(this.checked)">
         Animated 3D-style background
@@ -3061,8 +3137,8 @@
       const dashboardWidgetsStorageKey = "ticket_dashboard_widgets";
       const dashboardMusicStorageKey = "ticket_dashboard_music";
       const launcherWallpaperStorageKey = "ticket_dashboard_launcher_wallpaper";
-      const launcherAppOrderStorageKey = "ticket_dashboard_app_order";
-      const launcherSectionOrderStorageKey = "ticket_dashboard_section_order";
+      const launcherLayoutStorageKey = "ticket_dashboard_launcher_layout";
+      const wallpaperVideoStorageKey = "ticket_dashboard_launcher_video";
       const youtubeVideoStorageKey = "ticket_dashboard_youtube_video";
       const websiteAppsStorageKey = "website_launcher_apps";
       const syncWorkspaceStorageKey = "website_launcher_workspace_id";
@@ -3138,7 +3214,89 @@
           color: /^#[0-9a-f]{6}$/i.test(stored?.color) ? stored.color : "#10243b",
           image: normalizeAppIcon(stored?.image),
           motion: stored?.motion === true,
+          video: stored?.video === true,
         };
+      }
+
+      function readLauncherLayout(userId = syncUser?.id) {
+        const stored = readJsonStorage(getUserStorageKey(launcherLayoutStorageKey, userId), {});
+        if (!stored || typeof stored !== "object" || Array.isArray(stored)) return {};
+        return Object.fromEntries(
+          Object.entries(stored)
+            .filter(([id, position]) =>
+              id.length <= 180 &&
+              position &&
+              Number.isInteger(position.column) &&
+              Number.isInteger(position.row) &&
+              Number.isInteger(position.span)
+            )
+            .map(([id, position]) => [id, {
+              column: Math.max(1, Math.min(12, position.column)),
+              row: Math.max(1, Math.min(5000, position.row)),
+              span: Math.max(1, Math.min(12, position.span)),
+            }])
+        );
+      }
+
+      function openWallpaperDatabase() {
+        return new Promise((resolve, reject) => {
+          if (!window.indexedDB) {
+            reject(new Error("This browser does not support local video storage."));
+            return;
+          }
+          const request = indexedDB.open("ticket_dashboard_wallpapers", 1);
+          request.onupgradeneeded = () => {
+            if (!request.result.objectStoreNames.contains("videos")) {
+              request.result.createObjectStore("videos");
+            }
+          };
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error || new Error("Could not open video storage."));
+        });
+      }
+
+      async function storeWallpaperVideo(blob) {
+        const database = await openWallpaperDatabase();
+        try {
+          await new Promise((resolve, reject) => {
+            const transaction = database.transaction("videos", "readwrite");
+            transaction.objectStore("videos").put(blob, getUserStorageKey(wallpaperVideoStorageKey));
+            transaction.oncomplete = resolve;
+            transaction.onerror = () => reject(transaction.error || new Error("Could not save the video."));
+            transaction.onabort = () => reject(transaction.error || new Error("Video storage was interrupted."));
+          });
+        } finally {
+          database.close();
+        }
+      }
+
+      async function readWallpaperVideo() {
+        const database = await openWallpaperDatabase();
+        try {
+          return await new Promise((resolve, reject) => {
+            const transaction = database.transaction("videos", "readonly");
+            const request = transaction.objectStore("videos").get(getUserStorageKey(wallpaperVideoStorageKey));
+            request.onsuccess = () => resolve(request.result instanceof Blob ? request.result : null);
+            request.onerror = () => reject(request.error || new Error("Could not load the saved video."));
+          });
+        } finally {
+          database.close();
+        }
+      }
+
+      async function deleteWallpaperVideo() {
+        const database = await openWallpaperDatabase();
+        try {
+          await new Promise((resolve, reject) => {
+            const transaction = database.transaction("videos", "readwrite");
+            transaction.objectStore("videos").delete(getUserStorageKey(wallpaperVideoStorageKey));
+            transaction.oncomplete = resolve;
+            transaction.onerror = () => reject(transaction.error || new Error("Could not remove the video."));
+            transaction.onabort = () => reject(transaction.error || new Error("Video removal was interrupted."));
+          });
+        } finally {
+          database.close();
+        }
       }
 
       function readDashboardWidgetPreferences(userId = syncUser?.id) {
@@ -3157,19 +3315,6 @@
 
       function readMusicSourceUrl(userId = syncUser?.id) {
         return normalizeWebsiteUrl(localStorage.getItem(getUserStorageKey(dashboardMusicStorageKey, userId)));
-      }
-
-      function readLauncherAppOrder(userId = syncUser?.id) {
-        const order = readJsonStorage(getUserStorageKey(launcherAppOrderStorageKey, userId), []);
-        return Array.isArray(order)
-          ? [...new Set(order.filter((id) => typeof id === "string" && id.length <= 160))]
-          : [];
-      }
-
-      function readLauncherSectionOrder(userId = syncUser?.id) {
-        const order = readJsonStorage(getUserStorageKey(launcherSectionOrderStorageKey, userId), []);
-        const validOrder = Array.isArray(order) ? order.filter((id) => id === "apps" || id === "widgets") : [];
-        return [...new Set([...validOrder, "apps", "widgets"])];
       }
 
       function readYoutubeVideoId(userId = syncUser?.id) {
@@ -3261,8 +3406,10 @@
       let musicSourceUrl = readMusicSourceUrl();
       let youtubeVideoId = readYoutubeVideoId();
       let wallpaperPreferences = readWallpaperPreferences();
-      let launcherAppOrder = readLauncherAppOrder();
-      let launcherSectionOrder = readLauncherSectionOrder();
+      let launcherLayout = readLauncherLayout();
+      let wallpaperVideoObjectUrl = "";
+      let wallpaperVideoLoadVersion = 0;
+      let activeLauncherDrag = null;
       let appIconPreviewUrl = "";
       let clerkInstance = null;
       let clerkLoadPromise = null;
@@ -5021,12 +5168,14 @@
           musicSourceUrl = readMusicSourceUrl();
           youtubeVideoId = readYoutubeVideoId();
           wallpaperPreferences = readWallpaperPreferences();
-          launcherAppOrder = readLauncherAppOrder();
-          launcherSectionOrder = readLauncherSectionOrder();
+          launcherLayout = readLauncherLayout();
           updateMusicPlayer();
           updateYoutubePlayer();
           applyWallpaperPreferences();
-          renderLauncherSectionOrder();
+          loadWallpaperVideo().catch((error) => {
+            document.getElementById("wallpaper-error").textContent =
+              `Could not load your live wallpaper: ${error.message}`;
+          });
           renderWebsiteApps();
           renderDashboard();
         }
@@ -5319,6 +5468,7 @@
           tile.className = "launcher-app";
           tile.dataset.websiteApp = app.id;
           tile.dataset.launcherApp = `website-${app.id}`;
+          tile.dataset.layoutItem = `app:website-${app.id}`;
           tile.dataset.privateApp = String(app.private);
           tile.dataset.tone = String(index % 4 + 1);
           tile.innerHTML = `
@@ -5345,91 +5495,188 @@
       function renderLauncherApps() {
         const grid = document.getElementById("custom-app-grid");
         const tiles = [...grid.querySelectorAll("[data-launcher-app]")];
-        const availableIds = tiles.map((tile) => tile.dataset.launcherApp);
-        launcherAppOrder = [
-          ...launcherAppOrder.filter((id) => availableIds.includes(id)),
-          ...availableIds.filter((id) => !launcherAppOrder.includes(id)),
-        ];
-        const tileById = new Map(tiles.map((tile) => [tile.dataset.launcherApp, tile]));
-        launcherAppOrder.forEach((id) => {
-          const tile = tileById.get(id);
-          if (!tile) return;
-          let controls = tile.querySelector(".launcher-app-order");
-          if (!controls) {
-            controls = document.createElement("div");
-            controls.className = "launcher-app-order";
-            controls.setAttribute("aria-label", "Reorder app");
-            tile.append(controls);
+        tiles.forEach((tile) => {
+          tile.dataset.layoutItem ||= `app:${tile.dataset.launcherApp}`;
+          if (!tile.querySelector(".launcher-drag-handle")) {
+            const handle = document.createElement("button");
+            handle.className = "launcher-drag-handle";
+            handle.type = "button";
+            handle.title = "Drag to move app";
+            handle.setAttribute("aria-label", `Drag ${tile.querySelector(".launcher-app-name")?.textContent || "app"} to move`);
+            handle.textContent = "⠿";
+            tile.append(handle);
           }
-          const position = launcherAppOrder.indexOf(id);
-          controls.replaceChildren();
-          [
-            { label: "Move app left", offset: -1, glyph: "←", disabled: position === 0 },
-            { label: "Move app right", offset: 1, glyph: "→", disabled: position === launcherAppOrder.length - 1 },
-          ].forEach(({ label, offset, glyph, disabled }) => {
-            const button = document.createElement("button");
-            button.type = "button";
-            button.textContent = glyph;
-            button.title = label;
-            button.setAttribute("aria-label", label);
-            button.disabled = disabled;
-            button.addEventListener("click", () => moveLauncherApp(id, offset));
-            controls.append(button);
-          });
-          grid.append(tile);
         });
+        renderLauncherLayout();
       }
 
-      function moveLauncherApp(id, offset) {
-        const position = launcherAppOrder.indexOf(id);
-        const nextPosition = position + offset;
-        if (position < 0 || nextPosition < 0 || nextPosition >= launcherAppOrder.length) return;
-        const nextOrder = [...launcherAppOrder];
-        [nextOrder[position], nextOrder[nextPosition]] = [nextOrder[nextPosition], nextOrder[position]];
-        try {
-          localStorage.setItem(getUserStorageKey(launcherAppOrderStorageKey), JSON.stringify(nextOrder));
-        } catch (storageError) {
-          pop(`Could not save your app order: ${storageError.message}`);
-          return;
+      function getLauncherItemDefaults(item, index, columnCount) {
+        const layoutId = item.dataset.layoutItem;
+        if (layoutId.startsWith("app:")) {
+          const apps = [...document.querySelectorAll("#custom-app-grid [data-layout-item]")];
+          const appIndex = apps.indexOf(item);
+          const appsPerRow = Math.max(1, Math.floor(columnCount / 2));
+          return {
+            column: (appIndex % appsPerRow) * 2 + 1,
+            row: Math.floor(appIndex / appsPerRow) * 2 + 1,
+            span: 2,
+          };
         }
-        launcherAppOrder = nextOrder;
-        renderLauncherApps();
-      }
-
-      function renderLauncherSectionOrder() {
-        const shell = document.querySelector(".tablet-shell");
-        const sections = {
-          apps: document.getElementById("tablet-apps-section"),
-          widgets: document.getElementById("tablet-widgets-section"),
+        const widgetDefaults = {
+          "widget:ticket-stats": { column: 5, row: 1, span: 4 },
+          "widget:ticket-status": { column: 1, row: 3, span: 6 },
+          "widget:ticket-priority": { column: 7, row: 3, span: 6 },
+          "widget:ticket-age": { column: 1, row: 6, span: 6 },
+          "widget:ticket-activity": { column: 7, row: 6, span: 6 },
+          "widget:recent-tickets": { column: 1, row: 9, span: 8 },
+          "widget:calendar": { column: 9, row: 1, span: 4 },
+          "widget:clock": { column: 9, row: 3, span: 4 },
+          "widget:music": { column: 9, row: 6, span: 4 },
+          "widget:youtube": { column: 9, row: 9, span: 4 },
         };
-        if (launcherSectionOrder[0] === "apps") {
-          shell.insertBefore(sections.apps, sections.widgets);
-        } else {
-          shell.insertBefore(sections.widgets, sections.apps);
-        }
-        ["apps", "widgets"].forEach((sectionId) => {
-          const button = document.getElementById(`move-${sectionId}-section`);
-          const isFirst = launcherSectionOrder[0] === sectionId;
-          button.textContent = isFirst ? "↓ Move section down" : "↑ Move section up";
-          button.setAttribute("aria-label", isFirst
-            ? `Move ${sectionId} section down`
-            : `Move ${sectionId} section up`);
+        return widgetDefaults[layoutId] || { column: 1, row: index + 1, span: 6 };
+      }
+
+      function getLauncherGridSize() {
+        return window.matchMedia("(max-width: 700px)").matches ? 4 : 12;
+      }
+
+      function getLauncherRowSpan(item) {
+        const rowHeight = 120;
+        const rowGap = 14;
+        return Math.max(1, Math.ceil((Math.max(item.scrollHeight, rowHeight) + rowGap) / (rowHeight + rowGap)));
+      }
+
+      function launcherPositionIsFree(position, rowSpan, occupied, excludedId = "") {
+        return !occupied.some(({ id, position: other, rowSpan: otherRowSpan }) => {
+          if (id === excludedId) return false;
+          const columnsOverlap =
+            position.column < other.column + other.span &&
+            position.column + position.span > other.column;
+          const rowsOverlap =
+            position.row < other.row + otherRowSpan &&
+            position.row + rowSpan > other.row;
+          return columnsOverlap && rowsOverlap;
         });
       }
 
-      function moveLauncherSection(sectionId) {
-        if (!["apps", "widgets"].includes(sectionId)) return;
-        const nextOrder = sectionId === launcherSectionOrder[0]
-          ? [...launcherSectionOrder].reverse()
-          : [sectionId, ...launcherSectionOrder.filter((id) => id !== sectionId)];
-        try {
-          localStorage.setItem(getUserStorageKey(launcherSectionOrderStorageKey), JSON.stringify(nextOrder));
-        } catch (storageError) {
-          pop(`Could not save the home screen section order: ${storageError.message}`);
+      function findLauncherPosition(position, rowSpan, occupied, columnCount) {
+        const span = Math.min(position.span, columnCount);
+        const startColumn = Math.max(1, Math.min(position.column, columnCount - span + 1));
+        for (let row = position.row; row < position.row + 500; row += 1) {
+          for (let offset = 0; offset < columnCount; offset += 1) {
+            const column = ((startColumn - 1 + offset) % columnCount) + 1;
+            if (column + span - 1 > columnCount) continue;
+            const candidate = { column, row, span };
+            if (launcherPositionIsFree(candidate, rowSpan, occupied)) return candidate;
+          }
+        }
+        throw new Error("Could not find an open place for this launcher item.");
+      }
+
+      function renderLauncherLayout() {
+        const canvas = document.getElementById("launcher-canvas");
+        const columnCount = getLauncherGridSize();
+        const items = [...canvas.querySelectorAll("[data-layout-item]")].filter((item) => !item.hidden);
+        const occupied = [];
+        items.forEach((item, index) => {
+          const id = item.dataset.layoutItem;
+          const saved = launcherLayout[id] || getLauncherItemDefaults(item, index, columnCount);
+          const desired = {
+            column: Math.max(1, Math.min(columnCount, saved.column)),
+            row: Math.max(1, saved.row),
+            span: Math.max(1, Math.min(columnCount, saved.span)),
+          };
+          const preferredSpan = saved.span;
+          const column = Math.min(desired.column, columnCount - desired.span + 1);
+          item.style.gridColumn = `${column} / span ${desired.span}`;
+          item.style.gridRow = `${desired.row} / span 1`;
+          const rowSpan = getLauncherRowSpan(item);
+          const position = findLauncherPosition({ ...desired, column }, rowSpan, occupied, columnCount);
+          item.style.gridColumn = `${position.column} / span ${position.span}`;
+          item.style.gridRow = `${position.row} / span ${rowSpan}`;
+          item.dataset.layoutColumnSpan = String(position.span);
+          item.dataset.layoutRowSpan = String(rowSpan);
+          occupied.push({ id, position, rowSpan });
+          launcherLayout[id] = { ...position, span: preferredSpan };
+        });
+      }
+
+      function saveLauncherLayout() {
+        localStorage.setItem(getUserStorageKey(launcherLayoutStorageKey), JSON.stringify(launcherLayout));
+      }
+
+      function startLauncherDrag(event) {
+        const handle = event.target.closest(".launcher-drag-handle");
+        if (!handle || event.button !== 0) return;
+        const item = handle.closest("[data-layout-item]");
+        if (!item) return;
+        event.preventDefault();
+        activeLauncherDrag = { pointerId: event.pointerId, item, itemId: item.dataset.layoutItem };
+        item.classList.add("launcher-item-dragging");
+        document.getElementById("launcher-canvas").classList.add("launcher-drop-active");
+      }
+
+      function finishLauncherDrag(event) {
+        if (!activeLauncherDrag || activeLauncherDrag.pointerId !== event.pointerId) return;
+        const { item, itemId } = activeLauncherDrag;
+        const canvas = document.getElementById("launcher-canvas");
+        const bounds = canvas.getBoundingClientRect();
+        const columns = getLauncherGridSize();
+        const gap = 14;
+        const columnWidth = (bounds.width - gap * (columns - 1)) / columns;
+        const column = Math.max(1, Math.min(columns, Math.floor((event.clientX - bounds.left) / (columnWidth + gap)) + 1));
+        const row = Math.max(1, Math.floor((event.clientY - bounds.top) / (120 + gap)) + 1);
+        const previous = launcherLayout[itemId];
+        if (!previous) {
+          cancelLauncherDrag(event);
           return;
         }
-        launcherSectionOrder = nextOrder;
-        renderLauncherSectionOrder();
+        const occupied = [...canvas.querySelectorAll("[data-layout-item]")]
+          .filter((candidate) => candidate !== item && !candidate.hidden)
+          .map((candidate) => ({
+            id: candidate.dataset.layoutItem,
+            position: {
+              column: Number(getComputedStyle(candidate).gridColumnStart),
+              row: Number(getComputedStyle(candidate).gridRowStart),
+              span: Number(candidate.dataset.layoutColumnSpan) || 1,
+            },
+            rowSpan: Number(candidate.dataset.layoutRowSpan) || getLauncherRowSpan(candidate),
+          }));
+        const itemSpan = Math.min(previous.span, columns);
+        const desired = {
+          ...previous,
+          column: Math.max(1, Math.min(column, columns - itemSpan + 1)),
+          row,
+          span: itemSpan,
+        };
+        try {
+          const position = findLauncherPosition(desired, getLauncherRowSpan(item), occupied, columns);
+          launcherLayout[itemId] = { ...position, span: previous.span };
+          saveLauncherLayout();
+        } catch (error) {
+          launcherLayout[itemId] = previous;
+          pop(`Could not move this item: ${error.message}`);
+        }
+        item.classList.remove("launcher-item-dragging");
+        canvas.classList.remove("launcher-drop-active");
+        activeLauncherDrag = null;
+        renderLauncherLayout();
+      }
+
+      function cancelLauncherDrag(event) {
+        if (!activeLauncherDrag || activeLauncherDrag.pointerId !== event.pointerId) return;
+        activeLauncherDrag.item.classList.remove("launcher-item-dragging");
+        document.getElementById("launcher-canvas").classList.remove("launcher-drop-active");
+        activeLauncherDrag = null;
+      }
+
+      function initializeLauncherDragging() {
+        const canvas = document.getElementById("launcher-canvas");
+        canvas.addEventListener("pointerdown", startLauncherDrag);
+        window.addEventListener("pointerup", finishLauncherDrag);
+        window.addEventListener("pointercancel", cancelLauncherDrag);
+        window.addEventListener("resize", renderLauncherLayout);
       }
 
       function openAppEditor() {
@@ -5638,6 +5885,7 @@
 
       function openDashboardApp(page) {
         if (!["overview", "tickets", "calendar", "settings"].includes(page)) return;
+        document.getElementById("tablet-wallpaper-video").pause();
         document.getElementById("tablet-home").hidden = true;
         document.getElementById("app-content").hidden = false;
         setActivePage(page);
@@ -5646,6 +5894,12 @@
       function returnToLauncher() {
         document.getElementById("app-content").hidden = true;
         document.getElementById("tablet-home").hidden = false;
+        if (wallpaperPreferences.video) {
+          document.getElementById("tablet-wallpaper-video").play().catch((error) => {
+            document.getElementById("wallpaper-error").textContent =
+              `Could not resume the live wallpaper: ${error.message}`;
+          });
+        }
       }
 
       function updateTabletClock() {
@@ -5673,7 +5927,13 @@
       function applyWallpaperPreferences() {
         const home = document.getElementById("tablet-home");
         home.style.setProperty("--tablet-wallpaper-color", wallpaperPreferences.color);
-        if (wallpaperPreferences.image) {
+        if (wallpaperPreferences.video) {
+          home.dataset.wallpaperVideo = "true";
+          delete home.dataset.wallpaper;
+        } else {
+          delete home.dataset.wallpaperVideo;
+        }
+        if (wallpaperPreferences.image && !wallpaperPreferences.video) {
           home.style.setProperty("--tablet-wallpaper-image", `url("${wallpaperPreferences.image}")`);
           home.dataset.wallpaper = "image";
         } else {
@@ -5682,6 +5942,31 @@
         }
         home.dataset.wallpaperColor = "custom";
         home.dataset.wallpaperMotion = wallpaperPreferences.motion ? "on" : "off";
+      }
+
+      async function loadWallpaperVideo() {
+        const version = ++wallpaperVideoLoadVersion;
+        const player = document.getElementById("tablet-wallpaper-video");
+        player.pause();
+        player.removeAttribute("src");
+        player.hidden = true;
+        if (wallpaperVideoObjectUrl) URL.revokeObjectURL(wallpaperVideoObjectUrl);
+        wallpaperVideoObjectUrl = "";
+        if (!wallpaperPreferences.video) {
+          return;
+        }
+        const blob = await readWallpaperVideo();
+        if (version !== wallpaperVideoLoadVersion) return;
+        if (!blob) throw new Error("No saved MP4 was found for this account.");
+        wallpaperVideoObjectUrl = URL.createObjectURL(blob);
+        player.src = wallpaperVideoObjectUrl;
+        player.hidden = false;
+        try {
+          await player.play();
+        } catch (playError) {
+          document.getElementById("wallpaper-error").textContent =
+            `The live wallpaper could not start automatically: ${playError.message}`;
+        }
       }
 
       function saveWallpaperPreferences(nextPreferences) {
@@ -5711,7 +5996,10 @@
         if (!file) return;
         try {
           const image = await optimizeImage(file, 1400 * 1024, 1920);
-          saveWallpaperPreferences({ ...wallpaperPreferences, image });
+          if (saveWallpaperPreferences({ ...wallpaperPreferences, image, video: false })) {
+            await loadWallpaperVideo();
+            await deleteWallpaperVideo();
+          }
         } catch (imageError) {
           document.getElementById("wallpaper-error").textContent =
             `Could not use this wallpaper: ${imageError.message}`;
@@ -5720,8 +6008,52 @@
         }
       }
 
+      document.getElementById("tablet-wallpaper-video").addEventListener("error", () => {
+        const player = document.getElementById("tablet-wallpaper-video");
+        if (wallpaperPreferences.video && player.currentSrc) {
+          document.getElementById("wallpaper-error").textContent =
+            "The saved MP4 could not be played by this browser.";
+        }
+      });
+
       function removeWallpaperImage() {
         saveWallpaperPreferences({ ...wallpaperPreferences, image: "" });
+      }
+
+      async function saveWallpaperVideo(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const error = document.getElementById("wallpaper-error");
+        try {
+          if (file.type !== "video/mp4" || !file.name.toLowerCase().endsWith(".mp4")) {
+            throw new Error("Choose an MP4 video file.");
+          }
+          if (file.size > 50 * 1024 * 1024) {
+            throw new Error("MP4 wallpapers must be 50 MB or smaller.");
+          }
+          await storeWallpaperVideo(file);
+          if (!saveWallpaperPreferences({ ...wallpaperPreferences, image: "", video: true })) {
+            await deleteWallpaperVideo();
+            return;
+          }
+          await loadWallpaperVideo();
+        } catch (videoError) {
+          error.textContent = `Could not save your live wallpaper: ${videoError.message}`;
+        } finally {
+          event.target.value = "";
+        }
+      }
+
+      async function removeWallpaperVideo() {
+        const error = document.getElementById("wallpaper-error");
+        try {
+          if (saveWallpaperPreferences({ ...wallpaperPreferences, video: false })) {
+            await loadWallpaperVideo();
+            await deleteWallpaperVideo();
+          }
+        } catch (videoError) {
+          error.textContent = `Could not remove your live wallpaper: ${videoError.message}`;
+        }
       }
 
       function saveWallpaperMotion(motion) {
@@ -6982,8 +7314,19 @@
           const widget = widgets.get(id);
           if (!widget) return;
           widget.hidden = !dashboardWidgetPreferences.enabled.includes(id);
+          widget.dataset.layoutItem = `widget:${id}`;
+          if (!widget.querySelector(".launcher-drag-handle")) {
+            const handle = document.createElement("button");
+            handle.className = "launcher-drag-handle";
+            handle.type = "button";
+            handle.title = "Drag to move widget";
+            handle.setAttribute("aria-label", `Drag ${dashboardWidgetDefinitions.find((definition) => definition.id === id)?.label || "widget"} to move`);
+            handle.textContent = "⠿";
+            widget.append(handle);
+          }
           layout.append(widget);
         });
+        renderLauncherLayout();
 
         const widgetList = document.getElementById("dashboard-widget-list");
         widgetList.innerHTML = dashboardWidgetPreferences.order.map((id, index) => {
@@ -7000,10 +7343,7 @@
                 >
                 ${escapeHtml(definition.label)}
               </label>
-              <span class="dashboard-widget-order">
-                <button type="button" aria-label="Move ${escapeAttribute(definition.label)} up" ${index === 0 ? "disabled" : ""} onclick="moveDashboardWidget('${id}', -1)">↑</button>
-                <button type="button" aria-label="Move ${escapeAttribute(definition.label)} down" ${index === dashboardWidgetPreferences.order.length - 1 ? "disabled" : ""} onclick="moveDashboardWidget('${id}', 1)">↓</button>
-              </span>
+              <span class="settings-hint">Drag the widget handle on your home screen to move it.</span>
             </li>
           `;
         }).join("");
@@ -7023,17 +7363,6 @@
         dashboardWidgetPreferences.enabled = enabled
           ? [...new Set([...dashboardWidgetPreferences.enabled, id])]
           : dashboardWidgetPreferences.enabled.filter((widgetId) => widgetId !== id);
-        saveDashboardWidgetPreferences();
-        renderDashboardWidgets();
-      }
-
-      function moveDashboardWidget(id, offset) {
-        const position = dashboardWidgetPreferences.order.indexOf(id);
-        const nextPosition = position + offset;
-        if (position < 0 || nextPosition < 0 || nextPosition >= dashboardWidgetPreferences.order.length) return;
-        const order = [...dashboardWidgetPreferences.order];
-        [order[position], order[nextPosition]] = [order[nextPosition], order[position]];
-        dashboardWidgetPreferences.order = order;
         saveDashboardWidgetPreferences();
         renderDashboardWidgets();
       }
@@ -7224,9 +7553,13 @@
       updateMusicPlayer();
       updateYoutubePlayer();
       applyWallpaperPreferences();
+      loadWallpaperVideo().catch((error) => {
+        document.getElementById("wallpaper-error").textContent =
+          `Could not load your live wallpaper: ${error.message}`;
+      });
       updateTabletClock();
       setInterval(updateTabletClock, 60 * 1000);
-      renderLauncherSectionOrder();
+      initializeLauncherDragging();
       document.getElementById("app-editor-form").addEventListener("submit", saveWebsiteApp);
       document.getElementById("app-icon-file").addEventListener("change", previewAppIcon);
       renderWebsiteApps();

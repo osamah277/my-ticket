@@ -1701,7 +1701,7 @@
 
       .tablet-wallpaper-video {
         position: absolute;
-        z-index: -2;
+        z-index: -1;
         inset: 0;
         width: 100%;
         height: 100%;
@@ -1714,7 +1714,7 @@
 
       .tablet-home::before {
         position: absolute;
-        z-index: -1;
+        z-index: -2;
         inset: -15%;
         background:
           radial-gradient(ellipse at 22% 30%, rgb(39 138 185 / 55%), transparent 42%),
@@ -1725,7 +1725,7 @@
       }
 
       .tablet-home[data-wallpaper]::before {
-        background-image: linear-gradient(rgb(10 19 35 / 42%), rgb(10 19 35 / 58%)), var(--tablet-wallpaper-image);
+        background-image: var(--tablet-wallpaper-image);
         background-position: center;
         background-size: cover;
       }
@@ -5444,9 +5444,16 @@
         }
       }
 
-      async function optimizeImage(file, maximumBytes, maximumDimension) {
+      async function optimizeImage(
+        file,
+        maximumBytes,
+        maximumDimension,
+        maximumSourceBytes = 12 * 1024 * 1024
+      ) {
         if (!file?.type.startsWith("image/")) throw new Error("Choose a supported image file.");
-        if (file.size > 12 * 1024 * 1024) throw new Error("Image files must be smaller than 12 MB.");
+        if (file.size > maximumSourceBytes) {
+          throw new Error(`Image files must be smaller than ${Math.round(maximumSourceBytes / (1024 * 1024))} MB.`);
+        }
         if (typeof createImageBitmap !== "function") {
           throw new Error("Image resizing is not supported by this browser.");
         }
@@ -5461,10 +5468,16 @@
           if (!context) throw new Error("Could not prepare the image.");
           context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
 
-          let blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/webp", 0.82));
-          if (!blob) throw new Error("Could not encode the image.");
-          if (blob.size > maximumBytes) {
-            blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.7));
+          let blob = null;
+          for (const quality of [0.82, 0.68, 0.54, 0.4]) {
+            blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/webp", quality));
+            if (blob && blob.size <= maximumBytes) break;
+          }
+          if (!blob || blob.size > maximumBytes) {
+            for (const quality of [0.7, 0.55, 0.4]) {
+              blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
+              if (blob && blob.size <= maximumBytes) break;
+            }
           }
           if (!blob || blob.size > maximumBytes) {
             throw new Error("The image is too detailed to save. Choose a smaller image.");
@@ -6032,11 +6045,12 @@
         wallpaperVideoObjectUrl = URL.createObjectURL(blob);
         player.src = wallpaperVideoObjectUrl;
         player.hidden = false;
+        player.load();
         try {
           await player.play();
         } catch (playError) {
           document.getElementById("wallpaper-error").textContent =
-            `The live wallpaper could not start automatically: ${playError.message}`;
+            `This video could not start. Use an MP4 encoded with H.264 video and AAC audio. ${playError.message}`;
         }
       }
 
@@ -6066,7 +6080,7 @@
         const file = event.target.files[0];
         if (!file) return;
         try {
-          const image = await optimizeImage(file, 1400 * 1024, 1920);
+          const image = await optimizeImage(file, 1400 * 1024, 2560, 40 * 1024 * 1024);
           if (saveWallpaperPreferences({ ...wallpaperPreferences, image, video: false })) {
             await loadWallpaperVideo();
             await deleteWallpaperVideo();
@@ -6083,7 +6097,7 @@
         const player = document.getElementById("tablet-wallpaper-video");
         if (wallpaperPreferences.video && player.currentSrc) {
           document.getElementById("wallpaper-error").textContent =
-            "This MP4 could not be decoded. Try an MP4 encoded with H.264 video and AAC audio.";
+            "This video could not be decoded. Try an MP4 encoded with H.264 video and AAC audio.";
         }
       });
 
@@ -6096,16 +6110,13 @@
         if (!file) return;
         const error = document.getElementById("wallpaper-error");
         try {
-          const isMp4File = file.name.toLowerCase().endsWith(".mp4");
-          const hasMp4MimeType = file.type === "video/mp4";
-          const hasGenericMimeType = !file.type || file.type === "application/octet-stream";
-          if (!isMp4File || (!hasMp4MimeType && !hasGenericMimeType)) {
-            throw new Error("Choose an .mp4 video file.");
+          if (!file.name.toLowerCase().endsWith(".mp4")) {
+            throw new Error("Choose a video file with an .mp4 extension.");
           }
           if (file.size > 50 * 1024 * 1024) {
             throw new Error("MP4 wallpapers must be 50 MB or smaller.");
           }
-          await storeWallpaperVideo(file);
+          await storeWallpaperVideo(new Blob([file], { type: "video/mp4" }));
           if (!saveWallpaperPreferences({ ...wallpaperPreferences, image: "", video: true })) {
             await deleteWallpaperVideo();
             return;

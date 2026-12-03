@@ -2051,56 +2051,7 @@
         font: inherit;
       }
 
-      .overview-widget-youtube .youtube-api-key-form {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) auto auto;
-        gap: 8px;
-        margin-bottom: 8px;
-      }
-
-      .overview-widget-youtube .youtube-search-form {
-        margin-top: 12px;
-      }
-
-      .overview-widget-youtube .youtube-playlist-form {
-        margin-top: 12px;
-      }
-
-      .youtube-search-results {
-        display: grid;
-        gap: 6px;
-        max-height: 220px;
-        margin: 0 0 12px;
-        padding: 0;
-        overflow-y: auto;
-        list-style: none;
-      }
-
-      .youtube-search-results button {
-        width: 100%;
-        padding: 8px 10px;
-        border: 1px solid #d3dce6;
-        border-radius: 8px;
-        color: #263445;
-        background: #fff;
-        font: inherit;
-        text-align: left;
-        cursor: pointer;
-      }
-
-      .youtube-search-results button:hover,
-      .youtube-search-results button:focus-visible {
-        border-color: #4a90e2;
-        background: #f3f8ff;
-      }
-
-      .youtube-search-results small {
-        display: block;
-        margin-top: 3px;
-        color: #64748b;
-      }
-
-      .overview-widget-youtube #youtube-player {
+      .overview-widget-youtube iframe {
         display: block;
         width: 100%;
         aspect-ratio: 16 / 9;
@@ -2109,13 +2060,8 @@
         background: #111;
       }
 
-      .overview-widget-youtube #youtube-player:empty {
+      .overview-widget-youtube iframe[hidden] {
         display: none;
-      }
-
-      .overview-widget-youtube .youtube-api-hint {
-        display: block;
-        margin-bottom: 8px;
       }
 
       .tablet-music-controls {
@@ -2668,25 +2614,20 @@
             </section>
             <section class="overview-panel overview-widget overview-widget-youtube" data-dashboard-widget="youtube" data-layout-item="widget:youtube" aria-labelledby="overview-youtube-title">
               <h3 id="overview-youtube-title">YouTube music</h3>
-              <form class="youtube-api-key-form" onsubmit="saveYoutubeApiKey(event)">
-                <label class="sr-only" for="youtube-api-key">YouTube Data API key</label>
-                <input id="youtube-api-key" type="password" autocomplete="off" placeholder="YouTube Data API key">
-                <button class="search-clear" type="submit">Save key</button>
-                <button class="search-clear" type="button" onclick="clearYoutubeApiKey()">Clear</button>
+              <form onsubmit="saveYoutubeVideo(event)">
+                <label class="sr-only" for="youtube-video-url">YouTube video URL</label>
+                <input id="youtube-video-url" type="url" placeholder="Paste a YouTube video link">
+                <button class="search-clear" type="submit">Play</button>
               </form>
-              <small class="settings-hint youtube-api-hint">The key is saved in this browser. Restrict it to your site and enable YouTube Data API v3 in Google Cloud.</small>
-              <form class="youtube-playlist-form" onsubmit="playYoutubePlaylist(event)">
-                <label class="sr-only" for="youtube-playlist-url">YouTube playlist or mix link</label>
-                <input id="youtube-playlist-url" type="url" placeholder="Paste a YouTube playlist or mix link">
-                <button class="search-clear" type="submit">Play mix</button>
-              </form>
-              <form class="youtube-search-form" onsubmit="searchYoutube(event)">
-                <label class="sr-only" for="youtube-search-query">Search songs on YouTube</label>
-                <input id="youtube-search-query" type="search" maxlength="160" placeholder="Search for a song">
-                <button class="search-clear" type="submit">Search</button>
-              </form>
-              <ul class="youtube-search-results" id="youtube-search-results" aria-label="YouTube search results"></ul>
-              <div id="youtube-player" title="YouTube music player"></div>
+              <iframe
+                id="youtube-player"
+                title="YouTube music player"
+                loading="lazy"
+                referrerpolicy="strict-origin-when-cross-origin"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowfullscreen
+                hidden
+              ></iframe>
               <p class="app-editor-error" id="youtube-player-error" role="status"></p>
             </section>
           </div>
@@ -3247,7 +3188,7 @@
       const launcherWallpaperStorageKey = "ticket_dashboard_launcher_wallpaper";
       const launcherLayoutStorageKey = "ticket_dashboard_launcher_layout";
       const wallpaperVideoStorageKey = "ticket_dashboard_launcher_video";
-      const youtubeApiKeyStorageKey = "ticket_dashboard_youtube_api_key";
+      const youtubeVideoStorageKey = "ticket_dashboard_youtube_video";
       const websiteAppsStorageKey = "website_launcher_apps";
       const syncWorkspaceStorageKey = "website_launcher_workspace_id";
       const supabaseProjectConfig = {
@@ -3431,8 +3372,38 @@
         return normalizeWebsiteUrl(localStorage.getItem(getUserStorageKey(dashboardMusicStorageKey, userId)));
       }
 
-      function readYoutubeApiKey(userId = syncUser?.id) {
-        return localStorage.getItem(getUserStorageKey(youtubeApiKeyStorageKey, userId)) || "";
+      function readYoutubeVideoId(userId = syncUser?.id) {
+        const videoId = localStorage.getItem(getUserStorageKey(youtubeVideoStorageKey, userId)) || "";
+        return /^[A-Za-z0-9_-]{11}$/.test(videoId) ? videoId : "";
+      }
+
+      function parseYoutubeVideoId(value) {
+        try {
+          const input = String(value || "").trim();
+          const url = new URL(input.includes("://") ? input : `https://${input}`);
+          if (url.protocol !== "https:" && url.protocol !== "http:") return "";
+          const host = url.hostname.toLowerCase();
+          const youtubeHosts = new Set([
+            "youtube.com",
+            "www.youtube.com",
+            "m.youtube.com",
+            "music.youtube.com",
+            "youtube-nocookie.com",
+            "www.youtube-nocookie.com",
+          ]);
+          let videoId = "";
+          if (host === "youtu.be") {
+            videoId = url.pathname.split("/").filter(Boolean)[0] || "";
+          } else if (youtubeHosts.has(host)) {
+            videoId = url.searchParams.get("v") || "";
+            if (!videoId) {
+              videoId = url.pathname.match(/^\/(?:embed|shorts|live)\/([^/?]+)/)?.[1] || "";
+            }
+          }
+          return /^[A-Za-z0-9_-]{11}$/.test(videoId) ? videoId : "";
+        } catch {
+          return "";
+        }
       }
 
       function readJsonStorage(key, fallback) {
@@ -3488,12 +3459,7 @@
       let personalAppIcons = readPersonalAppIcons();
       let dashboardWidgetPreferences = readDashboardWidgetPreferences();
       let musicSourceUrl = readMusicSourceUrl();
-      let youtubeApiKey = readYoutubeApiKey();
-      let youtubeSearchResults = [];
-      let youtubeSearchVersion = 0;
-      let youtubeIframeApiPromise = null;
-      let youtubePlayerInstance = null;
-      let youtubePlayerReadyPromise = null;
+      let youtubeVideoId = readYoutubeVideoId();
       let wallpaperPreferences = readWallpaperPreferences();
       let launcherLayout = readLauncherLayout();
       let wallpaperVideoObjectUrl = "";
@@ -5255,10 +5221,7 @@
           personalAppIcons = readPersonalAppIcons();
           dashboardWidgetPreferences = readDashboardWidgetPreferences();
           musicSourceUrl = readMusicSourceUrl();
-          youtubeApiKey = readYoutubeApiKey();
-          youtubeSearchVersion += 1;
-          youtubeSearchResults = [];
-          document.getElementById("youtube-search-results").replaceChildren();
+          youtubeVideoId = readYoutubeVideoId();
           wallpaperPreferences = readWallpaperPreferences();
           launcherLayout = readLauncherLayout();
           updateMusicPlayer();
@@ -5902,7 +5865,6 @@
             span: desired.span,
             size: desired.size,
           };
-          saveLauncherLayout();
         } catch (error) {
           launcherLayout[itemId] = previous;
           pop(`Could not update this item: ${error.message}`);
@@ -5912,6 +5874,13 @@
         canvas.classList.remove("launcher-drop-active");
         activeLauncherDrag = null;
         renderLauncherLayout();
+        try {
+          saveLauncherLayout();
+        } catch (error) {
+          launcherLayout[itemId] = previous;
+          renderLauncherLayout();
+          pop(`Could not save this layout: ${error.message}`);
+        }
       }
 
       function cancelLauncherDrag(event) {
@@ -7689,240 +7658,36 @@
       }
 
       function updateYoutubePlayer() {
-        document.getElementById("youtube-api-key").value = youtubeApiKey;
+        const input = document.getElementById("youtube-video-url");
+        const player = document.getElementById("youtube-player");
+        const error = document.getElementById("youtube-player-error");
+        error.textContent = "";
+        input.value = youtubeVideoId ? `https://www.youtube.com/watch?v=${youtubeVideoId}` : "";
+        player.hidden = !youtubeVideoId;
+        if (youtubeVideoId) {
+          player.src = `https://www.youtube-nocookie.com/embed/${youtubeVideoId}?controls=1&rel=0`;
+        } else {
+          player.removeAttribute("src");
+        }
       }
 
-      function saveYoutubeApiKey(event) {
+      function saveYoutubeVideo(event) {
         event.preventDefault();
-        const input = document.getElementById("youtube-api-key");
+        const input = document.getElementById("youtube-video-url");
         const error = document.getElementById("youtube-player-error");
-        const apiKey = input.value.trim();
-        if (!apiKey) {
-          error.textContent = "Enter your YouTube Data API key.";
+        const videoId = parseYoutubeVideoId(input.value);
+        if (!videoId) {
+          error.textContent = "Paste a valid YouTube video link.";
           return;
         }
         try {
-          localStorage.setItem(getUserStorageKey(youtubeApiKeyStorageKey), apiKey);
+          localStorage.setItem(getUserStorageKey(youtubeVideoStorageKey), videoId);
         } catch (storageError) {
-          error.textContent = `Could not save the API key: ${storageError.message}`;
+          error.textContent = `Could not save this YouTube video: ${storageError.message}`;
           return;
         }
-        if (apiKey !== youtubeApiKey) {
-          youtubeSearchVersion += 1;
-          youtubeSearchResults = [];
-          document.getElementById("youtube-search-results").replaceChildren();
-        }
-        youtubeApiKey = apiKey;
-        error.textContent = "API key saved in this browser.";
-      }
-
-      function clearYoutubeApiKey() {
-        const error = document.getElementById("youtube-player-error");
-        try {
-          localStorage.removeItem(getUserStorageKey(youtubeApiKeyStorageKey));
-        } catch (storageError) {
-          error.textContent = `Could not clear the API key: ${storageError.message}`;
-          return;
-        }
-        youtubeApiKey = "";
-        youtubeSearchVersion += 1;
-        youtubeSearchResults = [];
-        document.getElementById("youtube-search-results").replaceChildren();
-        document.getElementById("youtube-api-key").value = "";
-        error.textContent = "API key cleared.";
-      }
-
-      function parseYoutubePlaylistId(value) {
-        try {
-          const input = String(value || "").trim();
-          const url = new URL(input.includes("://") ? input : `https://${input}`);
-          const youtubeHosts = new Set([
-            "youtube.com",
-            "www.youtube.com",
-            "m.youtube.com",
-            "music.youtube.com",
-            "youtu.be",
-            "youtube-nocookie.com",
-            "www.youtube-nocookie.com",
-          ]);
-          if (
-            (url.protocol !== "https:" && url.protocol !== "http:") ||
-            !youtubeHosts.has(url.hostname.toLowerCase())
-          ) return "";
-          const playlistId = url.searchParams.get("list") || "";
-          return /^[A-Za-z0-9_-]{10,100}$/.test(playlistId) ? playlistId : "";
-        } catch {
-          return "";
-        }
-      }
-
-      async function playYoutubePlaylist(event) {
-        event.preventDefault();
-        const input = document.getElementById("youtube-playlist-url");
-        const error = document.getElementById("youtube-player-error");
-        const playlistId = parseYoutubePlaylistId(input.value);
-        if (!playlistId) {
-          error.textContent = "Paste a valid YouTube playlist or mix link that includes a playlist ID.";
-          return;
-        }
-
-        error.textContent = "Starting your YouTube mix…";
-        try {
-          const player = await ensureYoutubePlayer();
-          player.loadPlaylist({
-            listType: "playlist",
-            list: playlistId,
-            index: 0,
-          });
-          error.textContent = "Playing the mix. YouTube will continue through its playlist.";
-        } catch (playError) {
-          error.textContent = `Could not play this YouTube mix: ${playError.message}`;
-        }
-      }
-
-      async function searchYoutube(event) {
-        event.preventDefault();
-        const query = document.getElementById("youtube-search-query").value.trim();
-        const error = document.getElementById("youtube-player-error");
-        const results = document.getElementById("youtube-search-results");
-        if (!youtubeApiKey) {
-          error.textContent = "Save your YouTube Data API key before searching.";
-          return;
-        }
-        if (!query) {
-          error.textContent = "Enter a song or artist to search.";
-          return;
-        }
-
-        const searchVersion = ++youtubeSearchVersion;
-        error.textContent = "Searching YouTube…";
-        results.replaceChildren();
-        const parameters = new URLSearchParams({
-          part: "snippet",
-          type: "video",
-          videoEmbeddable: "true",
-          videoSyndicated: "true",
-          maxResults: "10",
-          q: query,
-          key: youtubeApiKey,
-        });
-        try {
-          const response = await fetch(`https://www.googleapis.com/youtube/v3/search?${parameters}`);
-          const data = await response.json();
-          if (searchVersion !== youtubeSearchVersion) return;
-          if (!response.ok) {
-            throw new Error(data.error?.message || `YouTube search failed (${response.status}).`);
-          }
-          youtubeSearchResults = (data.items || [])
-            .filter((item) => /^[A-Za-z0-9_-]{11}$/.test(item.id?.videoId || ""))
-            .map((item) => ({
-              videoId: item.id.videoId,
-              title: item.snippet?.title || "Untitled video",
-              channel: item.snippet?.channelTitle || "YouTube",
-            }));
-          renderYoutubeSearchResults();
-          error.textContent = youtubeSearchResults.length
-            ? `Found ${youtubeSearchResults.length} videos. Choose one to play the queue.`
-            : "No playable videos found. Try another search.";
-        } catch (searchError) {
-          if (searchVersion === youtubeSearchVersion) {
-            error.textContent = `YouTube search failed: ${searchError.message}`;
-          }
-        }
-      }
-
-      function renderYoutubeSearchResults() {
-        const list = document.getElementById("youtube-search-results");
-        const fragment = document.createDocumentFragment();
-        youtubeSearchResults.forEach((result, index) => {
-          const item = document.createElement("li");
-          const button = document.createElement("button");
-          button.type = "button";
-          button.setAttribute("aria-label", `Play ${result.title} by ${result.channel} and queue the search results`);
-          const title = document.createElement("span");
-          title.textContent = result.title;
-          const channel = document.createElement("small");
-          channel.textContent = result.channel;
-          button.append(title, channel);
-          button.addEventListener("click", () => playYoutubeQueue(index));
-          item.append(button);
-          fragment.append(item);
-        });
-        list.replaceChildren(fragment);
-      }
-
-      function loadYoutubeIframeApi() {
-        if (window.YT?.Player) return Promise.resolve();
-        if (youtubeIframeApiPromise) return youtubeIframeApiPromise;
-
-        youtubeIframeApiPromise = new Promise((resolve, reject) => {
-          const previousCallback = window.onYouTubeIframeAPIReady;
-          window.onYouTubeIframeAPIReady = () => {
-            if (typeof previousCallback === "function") previousCallback();
-            resolve();
-          };
-          const script = document.createElement("script");
-          script.src = "https://www.youtube.com/iframe_api";
-          script.onerror = () => {
-            youtubeIframeApiPromise = null;
-            reject(new Error("Could not load the YouTube player."));
-          };
-          document.head.append(script);
-        });
-        return youtubeIframeApiPromise;
-      }
-
-      async function ensureYoutubePlayer() {
-        if (youtubePlayerInstance) return youtubePlayerInstance;
-        if (youtubePlayerReadyPromise) return youtubePlayerReadyPromise;
-        await loadYoutubeIframeApi();
-        if (youtubePlayerInstance) return youtubePlayerInstance;
-        if (youtubePlayerReadyPromise) return youtubePlayerReadyPromise;
-        youtubePlayerReadyPromise = new Promise((resolve, reject) => {
-          new window.YT.Player("youtube-player", {
-            playerVars: {
-              autoplay: 1,
-              controls: 1,
-              origin: window.location.origin,
-              playsinline: 1,
-              rel: 0,
-            },
-            events: {
-              onReady: (event) => {
-                youtubePlayerInstance = event.target;
-                resolve(youtubePlayerInstance);
-              },
-              onError: (event) => {
-                const message = event.data === 101 || event.data === 150
-                  ? "This video does not allow embedded playback. Some videos in a mix may be unavailable here."
-                  : `YouTube could not play this video (error ${event.data}). Try another result.`;
-                document.getElementById("youtube-player-error").textContent = message;
-                if (!youtubePlayerInstance) {
-                  youtubePlayerReadyPromise = null;
-                  reject(new Error(`YouTube player error ${event.data}.`));
-                }
-              },
-            },
-          });
-        });
-        youtubePlayerReadyPromise.catch(() => {
-          youtubePlayerReadyPromise = null;
-        });
-        return youtubePlayerReadyPromise;
-      }
-
-      async function playYoutubeQueue(startIndex) {
-        const error = document.getElementById("youtube-player-error");
-        if (!youtubeSearchResults.length || !youtubeSearchResults[startIndex]) return;
-        error.textContent = "Starting YouTube playback…";
-        try {
-          const player = await ensureYoutubePlayer();
-          const videoIds = youtubeSearchResults.map(({ videoId }) => videoId);
-          player.loadPlaylist(videoIds, startIndex, 0);
-          error.textContent = "Playing the selected song. The next search result will play automatically.";
-        } catch (playError) {
-          error.textContent = `Could not start YouTube playback: ${playError.message}`;
-        }
+        youtubeVideoId = videoId;
+        updateYoutubePlayer();
       }
 
       async function playDashboardMusic() {

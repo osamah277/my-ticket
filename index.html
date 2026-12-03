@@ -1693,14 +1693,58 @@
       }
 
       .tablet-home {
+        position: relative;
+        isolation: isolate;
         min-height: 100vh;
         overflow: hidden;
         color: #fff;
+        background-color: #10243b;
         background:
           radial-gradient(ellipse at 18% 24%, rgb(39 138 185 / 45%), transparent 42%),
           radial-gradient(ellipse at 78% 72%, rgb(103 71 179 / 48%), transparent 45%),
           linear-gradient(135deg, #10243b 0%, #142d4a 48%, #25214a 100%);
         font-family: Inter, "Segoe UI", Arial, sans-serif;
+      }
+
+      .tablet-home::before {
+        position: absolute;
+        z-index: -1;
+        inset: -15%;
+        background:
+          radial-gradient(ellipse at 22% 30%, rgb(39 138 185 / 55%), transparent 42%),
+          radial-gradient(ellipse at 77% 68%, rgb(103 71 179 / 56%), transparent 45%),
+          linear-gradient(135deg, #10243b 0%, #142d4a 48%, #25214a 100%);
+        content: "";
+        transition: background 250ms ease;
+      }
+
+      .tablet-home[data-wallpaper]::before {
+        background-image: linear-gradient(rgb(10 19 35 / 42%), rgb(10 19 35 / 58%)), var(--tablet-wallpaper-image);
+        background-position: center;
+        background-size: cover;
+      }
+
+      .tablet-home[data-wallpaper-color]::before {
+        background-color: var(--tablet-wallpaper-color);
+      }
+
+      .tablet-home[data-wallpaper-color]:not([data-wallpaper])::before {
+        background-image: linear-gradient(135deg, var(--tablet-wallpaper-color), #25214a);
+      }
+
+      .tablet-home[data-wallpaper-motion="on"]::before {
+        animation: tablet-wallpaper-drift 24s ease-in-out infinite alternate;
+      }
+
+      @keyframes tablet-wallpaper-drift {
+        from { transform: scale(1) translate3d(-1%, -1%, 0); }
+        to { transform: scale(1.12) translate3d(1%, 1%, 0); }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .tablet-home[data-wallpaper-motion="on"]::before {
+          animation: none;
+        }
       }
 
       .tablet-shell {
@@ -1779,6 +1823,13 @@
         margin: clamp(42px, 9vh, 88px) 0 34px;
       }
 
+      .tablet-greeting-actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 8px;
+      }
+
       .tablet-greeting h1 {
         margin: 0;
         font-size: clamp(2rem, 5vw, 3.5rem);
@@ -1807,6 +1858,80 @@
 
       .tablet-add-app:hover {
         background: rgb(255 255 255 / 20%);
+      }
+
+      .tablet-widgets {
+        margin-top: 40px;
+      }
+
+      .tablet-widgets .overview-widget-layout {
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+      }
+
+      .tablet-widgets .overview-stats.overview-widget,
+      .tablet-widgets .overview-widget-recent {
+        grid-column: 1 / -1;
+      }
+
+      .tablet-widgets .overview-widget-music form {
+        margin-bottom: 10px;
+      }
+
+      .tablet-music-controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 10px;
+      }
+
+      .tablet-music-controls button,
+      .tablet-background-dialog button {
+        padding: 8px 11px;
+        border: 1px solid #d3dce6;
+        border-radius: 8px;
+        color: #263445;
+        background: #fff;
+        font: inherit;
+        cursor: pointer;
+      }
+
+      .tablet-background-dialog {
+        width: min(460px, calc(100% - 32px));
+      }
+
+      .tablet-background-dialog input[type="color"] {
+        width: 60px;
+        height: 40px;
+        margin: 8px 0;
+        padding: 2px;
+      }
+
+      .tablet-background-dialog label {
+        display: block;
+        margin-top: 14px;
+        font-weight: 600;
+      }
+
+      .tablet-wallpaper-error {
+        min-height: 1.2em;
+        color: #b42318;
+      }
+
+      .launcher-app-icon img {
+        width: 100%;
+        height: 100%;
+        border-radius: inherit;
+        object-fit: cover;
+      }
+
+      .app-icon-preview {
+        display: block;
+        width: 64px;
+        height: 64px;
+        margin-top: 8px;
+        border: 1px solid #cbd5e1;
+        border-radius: 16px;
+        object-fit: cover;
       }
 
       .tablet-section-label {
@@ -2139,6 +2264,10 @@
           padding: 10px 13px;
         }
 
+        .tablet-greeting-actions {
+          justify-content: flex-start;
+        }
+
         .app-launcher-grid {
           grid-template-columns: repeat(3, minmax(0, 1fr));
           gap: 22px 10px;
@@ -2159,6 +2288,13 @@
           align-items: flex-end;
           gap: 0;
         }
+      }
+
+      .dark-mode .tablet-music-controls button,
+      .dark-mode .tablet-background-dialog button {
+        color: #e5e7eb;
+        border-color: #485365;
+        background: #1c222c;
       }
     </style>
   </head>
@@ -2187,7 +2323,11 @@
             <h1 id="tablet-greeting-title">Your space.</h1>
             <p>Everything you need, one tap away.</p>
           </div>
-          <button class="tablet-add-app" type="button" onclick="openAppEditor()">＋ Add website</button>
+          <div class="tablet-greeting-actions">
+            <button class="tablet-add-app" type="button" onclick="openDashboardWidgetEditor()">Customize widgets</button>
+            <button class="tablet-add-app" type="button" onclick="openWallpaperEditor()">Change background</button>
+            <button class="tablet-add-app" type="button" onclick="openAppEditor()">＋ Add website</button>
+          </div>
         </section>
         <section aria-labelledby="tablet-apps-title">
           <h2 class="tablet-section-label" id="tablet-apps-title">Your apps</h2>
@@ -2208,6 +2348,75 @@
             </article>
           </div>
         </section>
+        <section class="tablet-widgets" aria-labelledby="tablet-widgets-title">
+          <h2 class="tablet-section-label" id="tablet-widgets-title">Your widgets</h2>
+          <div class="overview-widget-layout" id="overview-widget-layout">
+            <div class="overview-stats overview-widget" data-dashboard-widget="ticket-stats" aria-label="Ticket summary">
+              <article class="overview-stat">
+                <span class="overview-stat-label">Total tickets</span>
+                <strong class="overview-stat-value" id="overview-total">0</strong>
+              </article>
+              <article class="overview-stat">
+                <span class="overview-stat-label">Active tickets</span>
+                <strong class="overview-stat-value" id="overview-active">0</strong>
+              </article>
+              <article class="overview-stat">
+                <span class="overview-stat-label">Open high priority</span>
+                <strong class="overview-stat-value" id="overview-high">0</strong>
+              </article>
+              <article class="overview-stat">
+                <span class="overview-stat-label">Scheduled reminders</span>
+                <strong class="overview-stat-value" id="overview-reminders">0</strong>
+              </article>
+            </div>
+            <section class="overview-panel overview-widget" data-dashboard-widget="ticket-status" aria-labelledby="overview-status-title">
+              <h3 id="overview-status-title">Tickets by status</h3>
+              <div class="overview-breakdown" id="overview-status-breakdown"></div>
+            </section>
+            <section class="overview-panel overview-priority overview-widget" data-dashboard-widget="ticket-priority" aria-labelledby="overview-priority-title">
+              <h3 id="overview-priority-title">Tickets by priority</h3>
+              <div class="overview-breakdown" id="overview-priority-breakdown"></div>
+            </section>
+            <section class="overview-panel overview-chart overview-widget" data-dashboard-widget="ticket-age" aria-labelledby="overview-age-title">
+              <h3 id="overview-age-title">Active ticket age</h3>
+              <div class="overview-chart-bars overview-chart-age" id="overview-age-chart"></div>
+            </section>
+            <section class="overview-panel overview-chart overview-widget" data-dashboard-widget="ticket-activity" aria-labelledby="overview-activity-title">
+              <h3 id="overview-activity-title">Updated in the last 7 days</h3>
+              <div class="overview-chart-bars" id="overview-activity-chart"></div>
+            </section>
+            <section class="overview-panel overview-widget overview-widget-recent" data-dashboard-widget="recent-tickets" aria-labelledby="overview-recent-title">
+              <h3 id="overview-recent-title">Recently updated</h3>
+              <div class="overview-recent" id="overview-recent"></div>
+            </section>
+            <section class="overview-panel overview-widget" data-dashboard-widget="calendar" aria-labelledby="overview-calendar-title">
+              <h3 id="overview-calendar-title">Upcoming reminders</h3>
+              <div class="overview-widget-calendar-list" id="overview-calendar-list"></div>
+              <button class="search-clear" type="button" onclick="openDashboardApp('calendar')">Open calendar</button>
+            </section>
+            <section class="overview-panel overview-widget" data-dashboard-widget="clock" aria-labelledby="overview-clock-title">
+              <h3 id="overview-clock-title">Date &amp; time</h3>
+              <time class="overview-clock-time" id="overview-clock-time"></time>
+              <div class="overview-clock-date" id="overview-clock-date"></div>
+            </section>
+            <section class="overview-panel overview-widget overview-widget-music" data-dashboard-widget="music" aria-labelledby="overview-music-title">
+              <h3 id="overview-music-title">Music player</h3>
+              <form onsubmit="saveMusicSource(event)">
+                <label class="sr-only" for="music-source-url">Direct audio URL</label>
+                <input id="music-source-url" type="url" placeholder="Paste a direct audio URL">
+                <button class="search-clear" type="submit">Load</button>
+              </form>
+              <small class="settings-hint">Use a direct audio file link.</small>
+              <audio id="dashboard-audio-player" controls preload="none" hidden></audio>
+              <div class="tablet-music-controls">
+                <button type="button" onclick="playDashboardMusic()">Play</button>
+                <button type="button" onclick="pauseDashboardMusic()">Pause</button>
+                <button type="button" onclick="reloadDashboardMusic()">Reload music</button>
+              </div>
+              <p class="app-editor-error" id="music-player-error" role="status"></p>
+            </section>
+          </div>
+        </section>
         <footer class="tablet-home-footer">Your personal launchpad</footer>
       </div>
     </main>
@@ -2219,6 +2428,10 @@
         <input id="app-name" name="name" type="text" maxlength="40" placeholder="For example, Gmail" required>
         <label for="app-url">Website address</label>
         <input id="app-url" name="url" type="text" inputmode="url" placeholder="https://example.com" required>
+        <label for="app-icon-file">App icon image (optional)</label>
+        <input id="app-icon-file" name="icon" type="file" accept="image/*">
+        <img id="app-icon-preview" class="app-icon-preview" alt="App icon preview" hidden>
+        <button id="app-icon-clear" type="button" onclick="clearAppIcon()" hidden>Remove icon</button>
         <label for="app-visibility">Who can see this app?</label>
         <select id="app-visibility" name="visibility">
           <option value="private">Only me (private)</option>
@@ -2231,6 +2444,23 @@
           <button type="submit">Add app</button>
         </div>
       </form>
+    </dialog>
+    <dialog class="search-dialog tablet-background-dialog" id="wallpaper-dialog" aria-labelledby="wallpaper-title">
+      <div class="search-dialog-header">
+        <h2 id="wallpaper-title">Personalize your background</h2>
+        <button class="search-dialog-close" type="button" aria-label="Close background settings" onclick="closeWallpaperEditor()">&#215;</button>
+      </div>
+      <label for="wallpaper-color">Background color</label>
+      <input id="wallpaper-color" type="color" value="#10243b" onchange="saveWallpaperColor(this.value)">
+      <label for="wallpaper-image-file">Wallpaper image</label>
+      <input id="wallpaper-image-file" type="file" accept="image/*" onchange="saveWallpaperImage(event)">
+      <button type="button" onclick="removeWallpaperImage()">Remove wallpaper image</button>
+      <label>
+        <input id="wallpaper-motion" type="checkbox" onchange="saveWallpaperMotion(this.checked)">
+        Animated 3D-style background
+      </label>
+      <p class="settings-hint">The motion effect gently shifts and zooms the image or color background. Reduced-motion settings are respected.</p>
+      <p class="tablet-wallpaper-error" id="wallpaper-error" role="status"></p>
     </dialog>
     <dialog class="app-editor-dialog sync-dialog" id="sync-dialog" aria-labelledby="sync-title">
       <h2 id="sync-title">Sign in to your apps</h2>
@@ -2262,6 +2492,17 @@
       <p class="app-editor-error" id="sync-error" role="alert"></p>
       <div class="app-editor-actions">
         <button type="button" onclick="closeSyncDialog()">Done</button>
+      </div>
+    </dialog>
+    <dialog class="search-dialog dashboard-widget-editor" id="dashboard-widget-dialog" aria-labelledby="dashboard-widget-title">
+      <div class="search-dialog-header">
+        <h2 id="dashboard-widget-title">Customize dashboard widgets</h2>
+        <button class="search-dialog-close" type="button" aria-label="Close widget editor" onclick="closeDashboardWidgetEditor()">&#215;</button>
+      </div>
+      <p>Choose which widgets to show and arrange their order. Your choices are saved for this account on this device.</p>
+      <ul class="dashboard-widget-list" id="dashboard-widget-list"></ul>
+      <div class="search-dialog-actions">
+        <button class="search-clear" type="button" onclick="closeDashboardWidgetEditor()">Done</button>
       </div>
     </dialog>
     <main id="app-content" hidden>
@@ -2307,87 +2548,14 @@
         <div class="overview-heading">
           <div>
             <h2 id="overview-title">Overview</h2>
-            <p>Your ticket workload at a glance.</p>
+            <p>Your customizable widgets are on the home screen.</p>
           </div>
           <div class="overview-heading-actions">
             <button class="search-clear" type="button" onclick="openDashboardWidgetEditor()">Customize widgets</button>
             <button class="btn" type="button" onclick="setActivePage('tickets')">Manage tickets</button>
           </div>
         </div>
-        <div class="overview-widget-layout" id="overview-widget-layout">
-        <div class="overview-stats overview-widget" data-dashboard-widget="ticket-stats" aria-label="Ticket summary">
-          <article class="overview-stat">
-            <span class="overview-stat-label">Total tickets</span>
-            <strong class="overview-stat-value" id="overview-total">0</strong>
-          </article>
-          <article class="overview-stat">
-            <span class="overview-stat-label">Active tickets</span>
-            <strong class="overview-stat-value" id="overview-active">0</strong>
-          </article>
-          <article class="overview-stat">
-            <span class="overview-stat-label">Open high priority</span>
-            <strong class="overview-stat-value" id="overview-high">0</strong>
-          </article>
-          <article class="overview-stat">
-            <span class="overview-stat-label">Scheduled reminders</span>
-            <strong class="overview-stat-value" id="overview-reminders">0</strong>
-          </article>
-        </div>
-        <section class="overview-panel overview-widget" data-dashboard-widget="ticket-status" aria-labelledby="overview-status-title">
-          <h3 id="overview-status-title">Tickets by status</h3>
-          <div class="overview-breakdown" id="overview-status-breakdown"></div>
-        </section>
-        <section class="overview-panel overview-priority overview-widget" data-dashboard-widget="ticket-priority" aria-labelledby="overview-priority-title">
-          <h3 id="overview-priority-title">Tickets by priority</h3>
-          <div class="overview-breakdown" id="overview-priority-breakdown"></div>
-        </section>
-        <section class="overview-panel overview-chart overview-widget" data-dashboard-widget="ticket-age" aria-labelledby="overview-age-title">
-          <h3 id="overview-age-title">Active ticket age</h3>
-          <div class="overview-chart-bars overview-chart-age" id="overview-age-chart"></div>
-        </section>
-        <section class="overview-panel overview-chart overview-widget" data-dashboard-widget="ticket-activity" aria-labelledby="overview-activity-title">
-          <h3 id="overview-activity-title">Updated in the last 7 days</h3>
-          <div class="overview-chart-bars" id="overview-activity-chart"></div>
-        </section>
-        <section class="overview-panel overview-widget overview-widget-recent" data-dashboard-widget="recent-tickets" aria-labelledby="overview-recent-title">
-          <h3 id="overview-recent-title">Recently updated</h3>
-          <div class="overview-recent" id="overview-recent"></div>
-        </section>
-        <section class="overview-panel overview-widget" data-dashboard-widget="calendar" aria-labelledby="overview-calendar-title">
-          <h3 id="overview-calendar-title">Upcoming reminders</h3>
-          <div class="overview-widget-calendar-list" id="overview-calendar-list"></div>
-          <button class="search-clear" type="button" onclick="openDashboardApp('calendar')">Open calendar</button>
-        </section>
-        <section class="overview-panel overview-widget" data-dashboard-widget="clock" aria-labelledby="overview-clock-title">
-          <h3 id="overview-clock-title">Date &amp; time</h3>
-          <time class="overview-clock-time" id="overview-clock-time"></time>
-          <div class="overview-clock-date" id="overview-clock-date"></div>
-        </section>
-        <section class="overview-panel overview-widget overview-widget-music" data-dashboard-widget="music" aria-labelledby="overview-music-title">
-          <h3 id="overview-music-title">Music player</h3>
-          <form onsubmit="saveMusicSource(event)">
-            <label class="sr-only" for="music-source-url">Direct audio URL</label>
-            <input id="music-source-url" type="url" placeholder="Paste a direct audio URL">
-            <button class="search-clear" type="submit">Load</button>
-          </form>
-          <small class="settings-hint">Use a direct audio file link. Playback controls appear when a source is loaded.</small>
-          <audio id="dashboard-audio-player" controls preload="none" hidden></audio>
-          <p class="app-editor-error" id="music-player-error" role="status"></p>
-        </section>
-        </div>
       </section>
-
-      <dialog class="search-dialog dashboard-widget-editor" id="dashboard-widget-dialog" aria-labelledby="dashboard-widget-title">
-        <div class="search-dialog-header">
-          <h2 id="dashboard-widget-title">Customize dashboard widgets</h2>
-          <button class="search-dialog-close" type="button" aria-label="Close widget editor" onclick="closeDashboardWidgetEditor()">&#215;</button>
-        </div>
-        <p>Choose which widgets to show and arrange their order. Your choices are saved for this account on this device.</p>
-        <ul class="dashboard-widget-list" id="dashboard-widget-list"></ul>
-        <div class="search-dialog-actions">
-          <button class="search-clear" type="button" onclick="closeDashboardWidgetEditor()">Done</button>
-        </div>
-      </dialog>
 
       <section class="settings-page" id="settings-page" aria-labelledby="settings-title" hidden>
         <div>
@@ -2795,8 +2963,10 @@
       const columnWidthsStorageKey = "ticket_dashboard_column_widths";
       const savedFiltersStorageKey = "ticket_dashboard_saved_filters";
       const personalWebsiteAppsStorageKey = "ticket_dashboard_private_website_apps";
+      const personalAppIconsStorageKey = "ticket_dashboard_personal_app_icons";
       const dashboardWidgetsStorageKey = "ticket_dashboard_widgets";
       const dashboardMusicStorageKey = "ticket_dashboard_music";
+      const launcherWallpaperStorageKey = "ticket_dashboard_launcher_wallpaper";
       const websiteAppsStorageKey = "website_launcher_apps";
       const syncWorkspaceStorageKey = "website_launcher_workspace_id";
       const supabaseProjectConfig = {
@@ -2841,8 +3011,36 @@
             id: String(app.id || ""),
             name: app.name.trim().slice(0, 40),
             url: normalizeWebsiteUrl(app.url),
+            icon: normalizeAppIcon(app.icon),
           }))
           .filter((app) => app.id && app.name && app.url);
+      }
+
+      function readPersonalAppIcons(userId = syncUser?.id) {
+        const icons = readJsonStorage(getUserStorageKey(personalAppIconsStorageKey, userId), {});
+        return icons && typeof icons === "object" && !Array.isArray(icons)
+          ? Object.fromEntries(
+            Object.entries(icons)
+              .filter(([id, icon]) => typeof id === "string" && normalizeAppIcon(icon))
+              .map(([id, icon]) => [id, normalizeAppIcon(icon)])
+          )
+          : {};
+      }
+
+      function normalizeAppIcon(icon) {
+        return typeof icon === "string" &&
+          /^data:image\/(?:webp|jpeg|png);base64,[A-Za-z0-9+/=\r\n]+$/.test(icon)
+          ? icon
+          : "";
+      }
+
+      function readWallpaperPreferences(userId = syncUser?.id) {
+        const stored = readJsonStorage(getUserStorageKey(launcherWallpaperStorageKey, userId), {});
+        return {
+          color: /^#[0-9a-f]{6}$/i.test(stored?.color) ? stored.color : "#10243b",
+          image: normalizeAppIcon(stored?.image),
+          motion: stored?.motion === true,
+        };
       }
 
       function readDashboardWidgetPreferences(userId = syncUser?.id) {
@@ -2903,14 +3101,18 @@
           id: String(app.id || ""),
           name: app.name.trim().slice(0, 40),
           url: normalizeWebsiteUrl(app.url),
+          icon: normalizeAppIcon(app.icon),
         }))
         .filter((app) => app.id && app.name && app.url);
       let localWebsiteApps = websiteApps.map((app) => ({ ...app }));
       let supabaseClient = null;
       let syncUser = null;
       let personalWebsiteApps = readPersonalWebsiteApps();
+      let personalAppIcons = readPersonalAppIcons();
       let dashboardWidgetPreferences = readDashboardWidgetPreferences();
       let musicSourceUrl = readMusicSourceUrl();
+      let wallpaperPreferences = readWallpaperPreferences();
+      let appIconPreviewUrl = "";
       let clerkInstance = null;
       let clerkLoadPromise = null;
       let clerkListenerAttached = false;
@@ -4663,9 +4865,12 @@
         if (previousUserId !== syncUser?.id) {
           if (previousUserId) clearSyncWorkspace();
           personalWebsiteApps = readPersonalWebsiteApps();
+          personalAppIcons = readPersonalAppIcons();
           dashboardWidgetPreferences = readDashboardWidgetPreferences();
           musicSourceUrl = readMusicSourceUrl();
+          wallpaperPreferences = readWallpaperPreferences();
           updateMusicPlayer();
+          applyWallpaperPreferences();
           renderWebsiteApps();
           renderDashboard();
         }
@@ -4907,6 +5112,42 @@
         }
       }
 
+      async function optimizeImage(file, maximumBytes, maximumDimension) {
+        if (!file?.type.startsWith("image/")) throw new Error("Choose a supported image file.");
+        if (file.size > 12 * 1024 * 1024) throw new Error("Image files must be smaller than 12 MB.");
+        if (typeof createImageBitmap !== "function") {
+          throw new Error("Image resizing is not supported by this browser.");
+        }
+
+        const bitmap = await createImageBitmap(file);
+        try {
+          const scale = Math.min(1, maximumDimension / Math.max(bitmap.width, bitmap.height));
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+          canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+          const context = canvas.getContext("2d");
+          if (!context) throw new Error("Could not prepare the image.");
+          context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+
+          let blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/webp", 0.82));
+          if (!blob) throw new Error("Could not encode the image.");
+          if (blob.size > maximumBytes) {
+            blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.7));
+          }
+          if (!blob || blob.size > maximumBytes) {
+            throw new Error("The image is too detailed to save. Choose a smaller image.");
+          }
+          return await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result || ""));
+            reader.onerror = () => reject(new Error("Could not read the prepared image."));
+            reader.readAsDataURL(blob);
+          });
+        } finally {
+          bitmap.close();
+        }
+      }
+
       function renderWebsiteApps() {
         const grid = document.getElementById("custom-app-grid");
         const existingApps = grid.querySelectorAll("[data-website-app]");
@@ -4917,6 +5158,7 @@
         ];
         apps.forEach((app, index) => {
           const url = new URL(app.url);
+          const icon = normalizeAppIcon(app.icon) || personalAppIcons[app.id] || "";
           const tile = document.createElement("article");
           tile.className = "launcher-app";
           tile.dataset.websiteApp = app.id;
@@ -4924,7 +5166,9 @@
           tile.dataset.tone = String(index % 4 + 1);
           tile.innerHTML = `
             <button class="launcher-app-open" type="button" onclick="launchWebsiteApp('${escapeAttribute(app.id)}')">
-              <span class="launcher-app-icon" aria-hidden="true">${escapeHtml(Array.from(app.name)[0].toUpperCase())}</span>
+              <span class="launcher-app-icon" aria-hidden="true">${icon
+                ? `<img src="${escapeAttribute(icon)}" alt="">`
+                : escapeHtml(Array.from(app.name)[0].toUpperCase())}</span>
               <span class="launcher-app-name">${escapeHtml(app.name)}</span>
               <span class="launcher-app-type">${app.private ? "Private · " : ""}${escapeHtml(url.hostname)}</span>
             </button>
@@ -4944,6 +5188,7 @@
         const dialog = document.getElementById("app-editor-dialog");
         document.getElementById("app-editor-error").textContent = "";
         document.getElementById("app-editor-form").reset();
+        clearAppIcon();
         const sharedOption = document.getElementById("shared-app-option");
         sharedOption.disabled = !activeSyncWorkspace;
         sharedOption.textContent = activeSyncWorkspace
@@ -4956,6 +5201,7 @@
 
       function closeAppEditor() {
         document.getElementById("app-editor-dialog").close();
+        clearAppIcon();
       }
 
       async function saveWebsiteApp(event) {
@@ -4970,20 +5216,35 @@
 
         const appName = name.slice(0, 40);
         const visibility = document.getElementById("app-visibility").value;
+        const iconFile = document.getElementById("app-icon-file").files[0];
+        let icon = "";
+        if (iconFile) {
+          try {
+            icon = await optimizeImage(iconFile, 110 * 1024, 256);
+          } catch (iconError) {
+            error.textContent = `Could not use this app icon: ${iconError.message}`;
+            return;
+          }
+        }
         if (visibility === "shared" && (!activeSyncWorkspace || !supabaseClient)) {
           error.textContent = "Sign in and join a shared space before adding a shared app.";
           return;
         }
         if (visibility === "private") {
-          personalWebsiteApps.push({
+          const app = {
             id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
             name: appName,
             url,
-          });
-          localStorage.setItem(
-            getUserStorageKey(personalWebsiteAppsStorageKey),
-            JSON.stringify(personalWebsiteApps)
-          );
+            icon,
+          };
+          const nextApps = [...personalWebsiteApps, app];
+          try {
+            localStorage.setItem(getUserStorageKey(personalWebsiteAppsStorageKey), JSON.stringify(nextApps));
+          } catch (storageError) {
+            error.textContent = `Could not save this app on this device: ${storageError.message}`;
+            return;
+          }
+          personalWebsiteApps = nextApps;
           renderWebsiteApps();
           closeAppEditor();
           return;
@@ -5002,6 +5263,19 @@
             ;
             if (insertError) throw insertError;
             websiteApps.push({ id: data.id, name: data.name, url: data.url });
+            if (icon) {
+              const previousIcon = personalAppIcons[data.id];
+              personalAppIcons[data.id] = icon;
+              try {
+                localStorage.setItem(getUserStorageKey(personalAppIconsStorageKey), JSON.stringify(personalAppIcons));
+              } catch (storageError) {
+                if (previousIcon) personalAppIcons[data.id] = previousIcon;
+                else delete personalAppIcons[data.id];
+                error.textContent = `The shared app was added, but its icon could not be saved on this device: ${storageError.message}`;
+                renderWebsiteApps();
+                return;
+              }
+            }
             renderWebsiteApps();
             closeAppEditor();
           } catch (insertError) {
@@ -5010,15 +5284,50 @@
           return;
         }
 
-        websiteApps.push({
+        const newApp = {
           id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
           name: appName,
           url,
-        });
+          icon,
+        };
+        websiteApps.push(newApp);
         localWebsiteApps = websiteApps.map((app) => ({ ...app }));
-        localStorage.setItem(websiteAppsStorageKey, JSON.stringify(localWebsiteApps));
+        try {
+          localStorage.setItem(websiteAppsStorageKey, JSON.stringify(localWebsiteApps));
+        } catch (storageError) {
+          websiteApps.pop();
+          localWebsiteApps = websiteApps.map((app) => ({ ...app }));
+          error.textContent = `Could not save this app on this device: ${storageError.message}`;
+          return;
+        }
         renderWebsiteApps();
         closeAppEditor();
+      }
+
+      function clearAppIcon(clearInput = true) {
+        const preview = document.getElementById("app-icon-preview");
+        if (appIconPreviewUrl) URL.revokeObjectURL(appIconPreviewUrl);
+        appIconPreviewUrl = "";
+        preview.removeAttribute("src");
+        preview.hidden = true;
+        document.getElementById("app-icon-clear").hidden = true;
+        if (clearInput) document.getElementById("app-icon-file").value = "";
+      }
+
+      function previewAppIcon() {
+        const file = document.getElementById("app-icon-file").files[0];
+        clearAppIcon(false);
+        if (!file) return;
+        if (!file.type.startsWith("image/")) {
+          document.getElementById("app-editor-error").textContent = "Choose an image file for the app icon.";
+          return;
+        }
+        document.getElementById("app-editor-error").textContent = "";
+        appIconPreviewUrl = URL.createObjectURL(file);
+        const preview = document.getElementById("app-icon-preview");
+        preview.src = appIconPreviewUrl;
+        preview.hidden = false;
+        document.getElementById("app-icon-clear").hidden = false;
       }
 
       function launchWebsiteApp(id) {
@@ -5048,13 +5357,29 @@
           }
         }
         if (isPrivate) {
-          personalWebsiteApps = personalWebsiteApps.filter((item) => item.id !== id);
-          localStorage.setItem(
-            getUserStorageKey(personalWebsiteAppsStorageKey),
-            JSON.stringify(personalWebsiteApps)
-          );
+          const nextApps = personalWebsiteApps.filter((item) => item.id !== id);
+          try {
+            localStorage.setItem(
+              getUserStorageKey(personalWebsiteAppsStorageKey),
+              JSON.stringify(nextApps)
+            );
+          } catch (storageError) {
+            pop(`Could not remove this private app from this device: ${storageError.message}`);
+            return;
+          }
+          personalWebsiteApps = nextApps;
         } else {
           websiteApps = websiteApps.filter((item) => item.id !== id);
+        }
+        if (personalAppIcons[id]) {
+          const nextIcons = { ...personalAppIcons };
+          delete nextIcons[id];
+          try {
+            localStorage.setItem(getUserStorageKey(personalAppIconsStorageKey), JSON.stringify(nextIcons));
+            personalAppIcons = nextIcons;
+          } catch (storageError) {
+            pop(`The app was removed, but its saved icon could not be cleared: ${storageError.message}`);
+          }
         }
         if (!isPrivate && !activeSyncWorkspace) {
           localWebsiteApps = websiteApps.map((item) => ({ ...item }));
@@ -5084,6 +5409,75 @@
           minute: "2-digit",
         });
         updateDashboardClock();
+      }
+
+      function openWallpaperEditor() {
+        document.getElementById("wallpaper-color").value = wallpaperPreferences.color;
+        document.getElementById("wallpaper-motion").checked = wallpaperPreferences.motion;
+        document.getElementById("wallpaper-error").textContent = "";
+        document.getElementById("wallpaper-dialog").showModal();
+      }
+
+      function closeWallpaperEditor() {
+        document.getElementById("wallpaper-dialog").close();
+      }
+
+      function applyWallpaperPreferences() {
+        const home = document.getElementById("tablet-home");
+        home.style.setProperty("--tablet-wallpaper-color", wallpaperPreferences.color);
+        if (wallpaperPreferences.image) {
+          home.style.setProperty("--tablet-wallpaper-image", `url("${wallpaperPreferences.image}")`);
+          home.dataset.wallpaper = "image";
+        } else {
+          home.style.removeProperty("--tablet-wallpaper-image");
+          delete home.dataset.wallpaper;
+        }
+        home.dataset.wallpaperColor = "custom";
+        home.dataset.wallpaperMotion = wallpaperPreferences.motion ? "on" : "off";
+      }
+
+      function saveWallpaperPreferences(nextPreferences) {
+        const error = document.getElementById("wallpaper-error");
+        try {
+          localStorage.setItem(
+            getUserStorageKey(launcherWallpaperStorageKey),
+            JSON.stringify(nextPreferences)
+          );
+        } catch (storageError) {
+          error.textContent = `Could not save your background on this device: ${storageError.message}`;
+          return false;
+        }
+        wallpaperPreferences = nextPreferences;
+        error.textContent = "";
+        applyWallpaperPreferences();
+        return true;
+      }
+
+      function saveWallpaperColor(color) {
+        if (!/^#[0-9a-f]{6}$/i.test(color)) return;
+        saveWallpaperPreferences({ ...wallpaperPreferences, color });
+      }
+
+      async function saveWallpaperImage(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        try {
+          const image = await optimizeImage(file, 1400 * 1024, 1920);
+          saveWallpaperPreferences({ ...wallpaperPreferences, image });
+        } catch (imageError) {
+          document.getElementById("wallpaper-error").textContent =
+            `Could not use this wallpaper: ${imageError.message}`;
+        } finally {
+          event.target.value = "";
+        }
+      }
+
+      function removeWallpaperImage() {
+        saveWallpaperPreferences({ ...wallpaperPreferences, image: "" });
+      }
+
+      function saveWallpaperMotion(motion) {
+        saveWallpaperPreferences({ ...wallpaperPreferences, motion });
       }
 
       function setActivePage(page) {
@@ -6451,6 +6845,40 @@
         }
       }
 
+      async function playDashboardMusic() {
+        const player = document.getElementById("dashboard-audio-player");
+        const error = document.getElementById("music-player-error");
+        error.textContent = "";
+        if (!musicSourceUrl) {
+          error.textContent = "Add a direct audio URL first.";
+          return;
+        }
+        try {
+          await player.play();
+        } catch (playError) {
+          error.textContent = `Playback could not start: ${playError.message}`;
+        }
+      }
+
+      function pauseDashboardMusic() {
+        document.getElementById("dashboard-audio-player").pause();
+        document.getElementById("music-player-error").textContent = "";
+      }
+
+      async function reloadDashboardMusic() {
+        const player = document.getElementById("dashboard-audio-player");
+        const error = document.getElementById("music-player-error");
+        if (!musicSourceUrl) {
+          error.textContent = "Add a direct audio URL first.";
+          return;
+        }
+        error.textContent = "";
+        player.pause();
+        player.src = musicSourceUrl;
+        player.load();
+        await playDashboardMusic();
+      }
+
       function saveMusicSource(event) {
         event.preventDefault();
         const player = document.getElementById("dashboard-audio-player");
@@ -6459,8 +6887,13 @@
         const enteredUrl = input.value.trim();
         error.textContent = "";
         if (!enteredUrl) {
+          try {
+            localStorage.removeItem(getUserStorageKey(dashboardMusicStorageKey));
+          } catch (storageError) {
+            error.textContent = `Could not clear the saved music source: ${storageError.message}`;
+            return;
+          }
           musicSourceUrl = "";
-          localStorage.removeItem(getUserStorageKey(dashboardMusicStorageKey));
           player.pause();
           player.removeAttribute("src");
           player.load();
@@ -6473,8 +6906,13 @@
           error.textContent = "Enter a valid http or https link to a playable audio file.";
           return;
         }
+        try {
+          localStorage.setItem(getUserStorageKey(dashboardMusicStorageKey), url);
+        } catch (storageError) {
+          error.textContent = `Could not save the music source: ${storageError.message}`;
+          return;
+        }
         musicSourceUrl = url;
-        localStorage.setItem(getUserStorageKey(dashboardMusicStorageKey), musicSourceUrl);
         player.src = musicSourceUrl;
         player.hidden = false;
         player.load();
@@ -6503,9 +6941,11 @@
       }, 1000);
       setInterval(checkHypredAppReminder, 30 * 1000);
       updateMusicPlayer();
+      applyWallpaperPreferences();
       updateTabletClock();
       setInterval(updateTabletClock, 60 * 1000);
       document.getElementById("app-editor-form").addEventListener("submit", saveWebsiteApp);
+      document.getElementById("app-icon-file").addEventListener("change", previewAppIcon);
       renderWebsiteApps();
       setTheme(activeTheme);
       document.body.classList.toggle("color-blind-mode", colorBlindMode);

@@ -1699,6 +1699,18 @@
         font-family: Inter, "Segoe UI", Arial, sans-serif;
       }
 
+      body.launcher-background-only > :not(#tablet-home) {
+        display: none !important;
+      }
+
+      body.launcher-background-only #tablet-home .tablet-shell {
+        display: none;
+      }
+
+      body.launcher-background-only #tablet-home .tablet-wallpaper-video {
+        pointer-events: none;
+      }
+
       .tablet-wallpaper-video {
         position: absolute;
         z-index: -1;
@@ -2481,7 +2493,13 @@
         <button type="button" onclick="confirmNotification()">Okay</button>
       </section>
     </div>
-    <main id="tablet-home" class="tablet-home" aria-label="Website app launcher">
+    <main
+      id="tablet-home"
+      class="tablet-home"
+      aria-label="Website app launcher"
+      onclick="restoreLauncherFromBackground()"
+      onkeydown="handleLauncherBackgroundKeydown(event)"
+    >
       <video class="tablet-wallpaper-video" id="tablet-wallpaper-video" muted loop playsinline aria-hidden="true" hidden></video>
       <div class="tablet-shell">
         <div class="tablet-status-bar">
@@ -2502,7 +2520,7 @@
           <div class="tablet-greeting-actions">
             <button class="tablet-add-app" type="button" onclick="openDashboardWidgetEditor()">Customize widgets</button>
             <button class="tablet-add-app" type="button" onclick="openWallpaperEditor()">Change background</button>
-            <button class="tablet-add-app" id="toggle-launcher-apps" type="button" aria-pressed="false" onclick="toggleLauncherApps()">Hide apps</button>
+            <button class="tablet-add-app" id="show-background-button" type="button" onclick="showLauncherBackground(event)">Show background</button>
             <button class="tablet-add-app" type="button" onclick="openAppEditor()">＋ Add website</button>
           </div>
         </section>
@@ -5671,12 +5689,31 @@
         localStorage.setItem(getUserStorageKey(launcherLayoutStorageKey), JSON.stringify(launcherLayout));
       }
 
-      function toggleLauncherApps() {
-        const appsSection = document.getElementById("tablet-apps-section");
-        const button = document.getElementById("toggle-launcher-apps");
-        appsSection.hidden = !appsSection.hidden;
-        button.textContent = appsSection.hidden ? "Show apps" : "Hide apps";
-        button.setAttribute("aria-pressed", String(appsSection.hidden));
+      function showLauncherBackground(event) {
+        event.stopPropagation();
+        const home = document.getElementById("tablet-home");
+        document.body.classList.add("launcher-background-only");
+        home.tabIndex = 0;
+        home.setAttribute("aria-label", "Background only. Click or press Enter to show your apps.");
+        home.focus({ preventScroll: true });
+      }
+
+      function restoreLauncherFromBackground() {
+        if (!document.body.classList.contains("launcher-background-only")) return;
+        const home = document.getElementById("tablet-home");
+        document.body.classList.remove("launcher-background-only");
+        home.removeAttribute("tabindex");
+        home.setAttribute("aria-label", "Website app launcher");
+        document.getElementById("show-background-button").focus();
+      }
+
+      function handleLauncherBackgroundKeydown(event) {
+        if (
+          !document.body.classList.contains("launcher-background-only") ||
+          (event.key !== "Enter" && event.key !== " ")
+        ) return;
+        event.preventDefault();
+        restoreLauncherFromBackground();
       }
 
       function startLauncherDrag(event) {
@@ -5688,12 +5725,18 @@
         const previous = launcherLayout[itemId];
         if (!previous) return;
         const mode = handle.classList.contains("launcher-resize-handle") ? "resize" : "move";
+        const canvasBounds = document.getElementById("launcher-canvas").getBoundingClientRect();
+        const columns = getLauncherGridSize();
+        const gap = 14;
         event.preventDefault();
         activeLauncherDrag = {
           pointerId: event.pointerId,
           item,
           itemId,
           mode,
+          columns,
+          gap,
+          columnWidth: (canvasBounds.width - gap * (columns - 1)) / columns,
           startX: event.clientX,
           startY: event.clientY,
           startingPosition: {
@@ -5706,13 +5749,42 @@
         document.getElementById("launcher-canvas").classList.add("launcher-drop-active");
       }
 
+      function getLauncherResizePosition(drag, event, columns, columnWidth, gap) {
+        const columnDelta = Math.round((event.clientX - drag.startX) / (columnWidth + gap));
+        const rowDelta = Math.round((event.clientY - drag.startY) / (120 + gap));
+        const minimumSpan = drag.item.dataset.dashboardWidget
+          ? columns >= 6 ? 3 : 2
+          : 1;
+        const span = Math.max(
+          minimumSpan,
+          Math.min(columns, drag.startingPosition.span + columnDelta)
+        );
+        return {
+          column: Math.min(drag.startingPosition.column, columns - span + 1),
+          row: drag.startingPosition.row,
+          span,
+          rowSpan: Math.max(1, Math.min(100, drag.startingPosition.rowSpan + rowDelta)),
+        };
+      }
+
       function moveLauncherDrag(event) {
         if (
           !activeLauncherDrag ||
-          activeLauncherDrag.pointerId !== event.pointerId ||
-          activeLauncherDrag.mode !== "move"
+          activeLauncherDrag.pointerId !== event.pointerId
         ) return;
-        const { item, startX, startY } = activeLauncherDrag;
+        const { item, mode, startX, startY } = activeLauncherDrag;
+        if (mode === "resize") {
+          const position = getLauncherResizePosition(
+            activeLauncherDrag,
+            event,
+            activeLauncherDrag.columns,
+            activeLauncherDrag.columnWidth,
+            activeLauncherDrag.gap
+          );
+          item.style.gridColumn = `${position.column} / span ${position.span}`;
+          item.style.gridRow = `${position.row} / span ${position.rowSpan}`;
+          return;
+        }
         item.style.transform = `translate3d(${event.clientX - startX}px, ${event.clientY - startY}px, 0)`;
       }
 
@@ -5745,18 +5817,19 @@
         let desired;
         let rowSpan;
         if (mode === "resize") {
-          const columnDelta = Math.round((event.clientX - startX) / (columnWidth + gap));
-          const rowDelta = Math.round((event.clientY - startY) / (120 + gap));
-          const minimumSpan = item.dataset.dashboardWidget
-            ? columns >= 6 ? 3 : 2
-            : 1;
-          const span = Math.max(minimumSpan, Math.min(columns, startingPosition.span + columnDelta));
-          rowSpan = Math.max(1, Math.min(100, startingPosition.rowSpan + rowDelta));
+          const resized = getLauncherResizePosition(
+            activeLauncherDrag,
+            event,
+            columns,
+            columnWidth,
+            gap
+          );
+          rowSpan = resized.rowSpan;
           desired = {
             ...previous,
-            column: Math.min(startingPosition.column, columns - span + 1),
-            row: startingPosition.row,
-            span,
+            column: resized.column,
+            row: resized.row,
+            span: resized.span,
           };
         } else {
           const itemSpan = Math.min(previous.span, columns);

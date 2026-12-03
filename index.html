@@ -2524,7 +2524,7 @@
             <button class="tablet-add-app" type="button" onclick="openAppEditor()">＋ Add website</button>
           </div>
         </section>
-        <h2 class="launcher-canvas-heading">Your apps and widgets · Drag to arrange and resize from the corner</h2>
+        <h2 class="launcher-canvas-heading">Your apps and widgets · Drag to arrange; resize between two sizes</h2>
         <div class="launcher-canvas" id="launcher-canvas" aria-label="Your apps and widgets">
         <section class="launcher-app-source" id="tablet-apps-section" aria-labelledby="tablet-apps-title">
           <h2 id="tablet-apps-title">Your apps</h2>
@@ -3283,6 +3283,9 @@
               column: Math.max(1, Math.min(12, position.column)),
               row: Math.max(1, Math.min(5000, position.row)),
               span: Math.max(1, Math.min(12, position.span)),
+              ...(position.size === "small" || position.size === "large"
+                ? { size: position.size }
+                : {}),
               ...(Number.isInteger(position.rowSpan)
                 ? { rowSpan: Math.max(1, Math.min(100, position.rowSpan)) }
                 : {}),
@@ -5575,7 +5578,7 @@
             const resizeHandle = document.createElement("button");
             resizeHandle.className = "launcher-resize-handle";
             resizeHandle.type = "button";
-            resizeHandle.title = "Drag to resize app";
+            resizeHandle.title = "Drag right or down to make larger; left or up to make smaller";
             resizeHandle.setAttribute(
               "aria-label",
               `Drag to resize ${tile.querySelector(".launcher-app-name")?.textContent || "app"}`
@@ -5624,6 +5627,25 @@
         return Math.max(1, Math.ceil((Math.max(item.scrollHeight, rowHeight) + rowGap) / (rowHeight + rowGap)));
       }
 
+      function getLauncherItemSize(item, saved) {
+        if (saved.size === "small" || saved.size === "large") return saved.size;
+        const largeThreshold = item.dataset.dashboardWidget ? 4 : 2;
+        return saved.span > largeThreshold ? "large" : "small";
+      }
+
+      function getLauncherItemSpan(item, size, columns) {
+        const isWidget = Boolean(item.dataset.dashboardWidget);
+        if (columns === 4) {
+          return isWidget
+            ? size === "large" ? 4 : 2
+            : size === "large" ? 2 : 1;
+        }
+        const desktopSpan = size === "large"
+          ? isWidget ? 8 : 4
+          : isWidget ? 4 : 2;
+        return Math.max(isWidget ? 2 : 1, Math.round((desktopSpan / 12) * columns));
+      }
+
       function launcherPositionIsFree(position, rowSpan, occupied, excludedId = "") {
         return !occupied.some(({ id, position: other, rowSpan: otherRowSpan }) => {
           if (id === excludedId) return false;
@@ -5659,28 +5681,27 @@
         items.forEach((item, index) => {
           const id = item.dataset.layoutItem;
           const saved = launcherLayout[id] || getLauncherItemDefaults(item, index, columnCount);
+          const size = getLauncherItemSize(item, saved);
+          const span = getLauncherItemSpan(item, size, columnCount);
           const desired = {
             column: Math.max(1, Math.min(columnCount, saved.column)),
             row: Math.max(1, saved.row),
-            span: Math.max(1, Math.min(columnCount, saved.span)),
+            span,
           };
-          const preferredSpan = saved.span;
           const column = Math.min(desired.column, columnCount - desired.span + 1);
           item.style.gridColumn = `${column} / span ${desired.span}`;
           item.style.gridRow = `${desired.row} / span 1`;
-          const rowSpan = Number.isInteger(saved.rowSpan)
-            ? Math.max(1, saved.rowSpan)
-            : getLauncherRowSpan(item);
+          const rowSpan = getLauncherRowSpan(item);
           const position = findLauncherPosition({ ...desired, column }, rowSpan, occupied, columnCount);
           item.style.gridColumn = `${position.column} / span ${position.span}`;
           item.style.gridRow = `${position.row} / span ${rowSpan}`;
+          item.dataset.layoutSize = size;
           item.dataset.layoutColumnSpan = String(position.span);
           item.dataset.layoutRowSpan = String(rowSpan);
           occupied.push({ id, position, rowSpan });
           launcherLayout[id] = {
             ...position,
-            span: preferredSpan,
-            ...(Number.isInteger(saved.rowSpan) ? { rowSpan } : {}),
+            size,
           };
         });
       }
@@ -5725,9 +5746,7 @@
         const previous = launcherLayout[itemId];
         if (!previous) return;
         const mode = handle.classList.contains("launcher-resize-handle") ? "resize" : "move";
-        const canvasBounds = document.getElementById("launcher-canvas").getBoundingClientRect();
         const columns = getLauncherGridSize();
-        const gap = 14;
         event.preventDefault();
         activeLauncherDrag = {
           pointerId: event.pointerId,
@@ -5735,35 +5754,32 @@
           itemId,
           mode,
           columns,
-          gap,
-          columnWidth: (canvasBounds.width - gap * (columns - 1)) / columns,
           startX: event.clientX,
           startY: event.clientY,
           startingPosition: {
             ...previous,
             span: Number(item.dataset.layoutColumnSpan) || previous.span,
             rowSpan: Number(item.dataset.layoutRowSpan) || getLauncherRowSpan(item),
+            size: item.dataset.layoutSize || getLauncherItemSize(item, previous),
           },
         };
         item.classList.add("launcher-item-dragging");
         document.getElementById("launcher-canvas").classList.add("launcher-drop-active");
       }
 
-      function getLauncherResizePosition(drag, event, columns, columnWidth, gap) {
-        const columnDelta = Math.round((event.clientX - drag.startX) / (columnWidth + gap));
-        const rowDelta = Math.round((event.clientY - drag.startY) / (120 + gap));
-        const minimumSpan = drag.item.dataset.dashboardWidget
-          ? columns >= 6 ? 3 : 2
-          : 1;
-        const span = Math.max(
-          minimumSpan,
-          Math.min(columns, drag.startingPosition.span + columnDelta)
-        );
+      function getLauncherResizePosition(drag, event, columns) {
+        const movement = event.clientX - drag.startX + event.clientY - drag.startY;
+        const size = movement > 28
+          ? "large"
+          : movement < -28
+            ? "small"
+            : drag.startingPosition.size;
+        const span = getLauncherItemSpan(drag.item, size, columns);
         return {
           column: Math.min(drag.startingPosition.column, columns - span + 1),
           row: drag.startingPosition.row,
           span,
-          rowSpan: Math.max(1, Math.min(100, drag.startingPosition.rowSpan + rowDelta)),
+          size,
         };
       }
 
@@ -5777,12 +5793,13 @@
           const position = getLauncherResizePosition(
             activeLauncherDrag,
             event,
-            activeLauncherDrag.columns,
-            activeLauncherDrag.columnWidth,
-            activeLauncherDrag.gap
+            activeLauncherDrag.columns
           );
           item.style.gridColumn = `${position.column} / span ${position.span}`;
-          item.style.gridRow = `${position.row} / span ${position.rowSpan}`;
+          item.style.gridRow = `${position.row} / span 1`;
+          item.dataset.layoutSize = position.size;
+          item.dataset.layoutColumnSpan = String(position.span);
+          item.dataset.layoutRowSpan = String(getLauncherRowSpan(item));
           return;
         }
         item.style.transform = `translate3d(${event.clientX - startX}px, ${event.clientY - startY}px, 0)`;
@@ -5820,35 +5837,33 @@
           const resized = getLauncherResizePosition(
             activeLauncherDrag,
             event,
-            columns,
-            columnWidth,
-            gap
+            columns
           );
-          rowSpan = resized.rowSpan;
+          rowSpan = getLauncherRowSpan(item);
           desired = {
             ...previous,
             column: resized.column,
             row: resized.row,
             span: resized.span,
+            size: resized.size,
           };
         } else {
           const itemSpan = Math.min(previous.span, columns);
-          rowSpan = startingPosition.rowSpan;
+          rowSpan = Number(item.dataset.layoutRowSpan) || getLauncherRowSpan(item);
           desired = {
             ...previous,
             column: Math.max(1, Math.min(column, columns - itemSpan + 1)),
             row,
             span: itemSpan,
+            size: startingPosition.size,
           };
         }
         try {
           const position = findLauncherPosition(desired, rowSpan, occupied, columns);
           launcherLayout[itemId] = {
             ...position,
-            span: mode === "resize" ? desired.span : previous.span,
-            ...(item.dataset.dashboardWidget || mode === "resize" || Number.isInteger(previous.rowSpan)
-              ? { rowSpan }
-              : {}),
+            span: desired.span,
+            size: desired.size,
           };
           saveLauncherLayout();
         } catch (error) {
@@ -5868,6 +5883,7 @@
         activeLauncherDrag.item.classList.remove("launcher-item-dragging");
         document.getElementById("launcher-canvas").classList.remove("launcher-drop-active");
         activeLauncherDrag = null;
+        renderLauncherLayout();
       }
 
       function initializeLauncherDragging() {
@@ -7529,7 +7545,7 @@
             const resizeHandle = document.createElement("button");
             resizeHandle.className = "launcher-resize-handle";
             resizeHandle.type = "button";
-            resizeHandle.title = "Drag to resize widget";
+            resizeHandle.title = "Drag right or down to make larger; left or up to make smaller";
             resizeHandle.setAttribute(
               "aria-label",
               `Drag to resize ${dashboardWidgetDefinitions.find((definition) => definition.id === id)?.label || "widget"}`

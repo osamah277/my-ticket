@@ -1864,6 +1864,34 @@
         margin-top: 40px;
       }
 
+      .tablet-home-section-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .tablet-section-move,
+      .launcher-app-order button {
+        border: 1px solid rgb(255 255 255 / 28%);
+        border-radius: 8px;
+        color: #fff;
+        background: rgb(255 255 255 / 10%);
+        font: inherit;
+        cursor: pointer;
+      }
+
+      .tablet-section-move {
+        padding: 6px 10px;
+        font-size: 0.78rem;
+      }
+
+      .tablet-section-move:disabled,
+      .launcher-app-order button:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+
       .tablet-widgets .overview-widget-layout {
         grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
       }
@@ -1875,6 +1903,34 @@
 
       .tablet-widgets .overview-widget-music form {
         margin-bottom: 10px;
+      }
+
+      .overview-widget-youtube form {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 12px;
+      }
+
+      .overview-widget-youtube input {
+        flex: 1 1 160px;
+        min-width: 0;
+        padding: 9px;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        font: inherit;
+      }
+
+      .overview-widget-youtube iframe {
+        display: block;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        border: 0;
+        border-radius: 8px;
+        background: #111;
+      }
+
+      .overview-widget-youtube iframe[hidden] {
+        display: none;
       }
 
       .tablet-music-controls {
@@ -2044,6 +2100,20 @@
         background: #c64055;
         font-size: 1rem;
         cursor: pointer;
+      }
+
+      .launcher-app-order {
+        display: flex;
+        justify-content: center;
+        gap: 5px;
+        margin-top: -6px;
+      }
+
+      .launcher-app-order button {
+        width: 28px;
+        height: 24px;
+        padding: 0;
+        font-size: 0.78rem;
       }
 
       .tablet-home-footer {
@@ -2329,17 +2399,20 @@
             <button class="tablet-add-app" type="button" onclick="openAppEditor()">＋ Add website</button>
           </div>
         </section>
-        <section aria-labelledby="tablet-apps-title">
-          <h2 class="tablet-section-label" id="tablet-apps-title">Your apps</h2>
+        <section id="tablet-apps-section" aria-labelledby="tablet-apps-title">
+          <div class="tablet-home-section-heading">
+            <h2 class="tablet-section-label" id="tablet-apps-title">Your apps</h2>
+            <button class="tablet-section-move" id="move-apps-section" type="button" onclick="moveLauncherSection('apps')"></button>
+          </div>
           <div class="app-launcher-grid" id="custom-app-grid">
-            <article class="launcher-app">
+            <article class="launcher-app" data-launcher-app="dashboard">
               <button class="launcher-app-open" type="button" onclick="openDashboardApp('overview')">
                 <span class="launcher-app-icon" aria-hidden="true">▦</span>
                 <span class="launcher-app-name">Ticket Dashboard</span>
                 <span class="launcher-app-type">Workspace</span>
               </button>
             </article>
-            <article class="launcher-app" data-tone="2">
+            <article class="launcher-app" data-tone="2" data-launcher-app="calendar">
               <button class="launcher-app-open" type="button" onclick="openDashboardApp('calendar')">
                 <span class="launcher-app-icon" aria-hidden="true">▣</span>
                 <span class="launcher-app-name">Calendar</span>
@@ -2348,8 +2421,11 @@
             </article>
           </div>
         </section>
-        <section class="tablet-widgets" aria-labelledby="tablet-widgets-title">
-          <h2 class="tablet-section-label" id="tablet-widgets-title">Your widgets</h2>
+        <section class="tablet-widgets" id="tablet-widgets-section" aria-labelledby="tablet-widgets-title">
+          <div class="tablet-home-section-heading">
+            <h2 class="tablet-section-label" id="tablet-widgets-title">Your widgets</h2>
+            <button class="tablet-section-move" id="move-widgets-section" type="button" onclick="moveLauncherSection('widgets')"></button>
+          </div>
           <div class="overview-widget-layout" id="overview-widget-layout">
             <div class="overview-stats overview-widget" data-dashboard-widget="ticket-stats" aria-label="Ticket summary">
               <article class="overview-stat">
@@ -2414,6 +2490,24 @@
                 <button type="button" onclick="reloadDashboardMusic()">Reload music</button>
               </div>
               <p class="app-editor-error" id="music-player-error" role="status"></p>
+            </section>
+            <section class="overview-panel overview-widget overview-widget-youtube" data-dashboard-widget="youtube" aria-labelledby="overview-youtube-title">
+              <h3 id="overview-youtube-title">YouTube music</h3>
+              <form onsubmit="saveYoutubeVideo(event)">
+                <label class="sr-only" for="youtube-video-url">YouTube video URL</label>
+                <input id="youtube-video-url" type="url" placeholder="Paste a YouTube video link">
+                <button class="search-clear" type="submit">Play</button>
+              </form>
+              <iframe
+                id="youtube-player"
+                title="YouTube music player"
+                loading="lazy"
+                referrerpolicy="strict-origin-when-cross-origin"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowfullscreen
+                hidden
+              ></iframe>
+              <p class="app-editor-error" id="youtube-player-error" role="status"></p>
             </section>
           </div>
         </section>
@@ -2967,6 +3061,9 @@
       const dashboardWidgetsStorageKey = "ticket_dashboard_widgets";
       const dashboardMusicStorageKey = "ticket_dashboard_music";
       const launcherWallpaperStorageKey = "ticket_dashboard_launcher_wallpaper";
+      const launcherAppOrderStorageKey = "ticket_dashboard_app_order";
+      const launcherSectionOrderStorageKey = "ticket_dashboard_section_order";
+      const youtubeVideoStorageKey = "ticket_dashboard_youtube_video";
       const websiteAppsStorageKey = "website_launcher_apps";
       const syncWorkspaceStorageKey = "website_launcher_workspace_id";
       const supabaseProjectConfig = {
@@ -2997,6 +3094,7 @@
         { id: "calendar", label: "Upcoming reminders" },
         { id: "clock", label: "Date and time" },
         { id: "music", label: "Music player" },
+        { id: "youtube", label: "YouTube player" },
       ];
       const defaultDashboardWidgetIds = dashboardWidgetDefinitions.map(({ id }) => id);
 
@@ -3050,7 +3148,9 @@
           : [];
         const order = [...new Set([...storedOrder, ...defaultDashboardWidgetIds])];
         const enabled = Array.isArray(stored?.enabled)
-          ? defaultDashboardWidgetIds.filter((id) => stored.enabled.includes(id))
+          ? defaultDashboardWidgetIds.filter((id) =>
+            stored.enabled.includes(id) || !storedOrder.includes(id)
+          )
           : [...defaultDashboardWidgetIds];
         return { order, enabled };
       }
@@ -3058,6 +3158,54 @@
       function readMusicSourceUrl(userId = syncUser?.id) {
         return normalizeWebsiteUrl(localStorage.getItem(getUserStorageKey(dashboardMusicStorageKey, userId)));
       }
+
+      function readLauncherAppOrder(userId = syncUser?.id) {
+        const order = readJsonStorage(getUserStorageKey(launcherAppOrderStorageKey, userId), []);
+        return Array.isArray(order)
+          ? [...new Set(order.filter((id) => typeof id === "string" && id.length <= 160))]
+          : [];
+      }
+
+      function readLauncherSectionOrder(userId = syncUser?.id) {
+        const order = readJsonStorage(getUserStorageKey(launcherSectionOrderStorageKey, userId), []);
+        const validOrder = Array.isArray(order) ? order.filter((id) => id === "apps" || id === "widgets") : [];
+        return [...new Set([...validOrder, "apps", "widgets"])];
+      }
+
+      function readYoutubeVideoId(userId = syncUser?.id) {
+        const videoId = localStorage.getItem(getUserStorageKey(youtubeVideoStorageKey, userId)) || "";
+        return /^[A-Za-z0-9_-]{11}$/.test(videoId) ? videoId : "";
+      }
+
+      function parseYoutubeVideoId(value) {
+        try {
+          const input = String(value || "").trim();
+          const url = new URL(input.includes("://") ? input : `https://${input}`);
+          if (url.protocol !== "https:" && url.protocol !== "http:") return "";
+          const host = url.hostname.toLowerCase();
+          const youtubeHosts = new Set([
+            "youtube.com",
+            "www.youtube.com",
+            "m.youtube.com",
+            "music.youtube.com",
+            "youtube-nocookie.com",
+            "www.youtube-nocookie.com",
+          ]);
+          let videoId = "";
+          if (host === "youtu.be") {
+            videoId = url.pathname.split("/").filter(Boolean)[0] || "";
+          } else if (youtubeHosts.has(host)) {
+            videoId = url.searchParams.get("v") || "";
+            if (!videoId) {
+              videoId = url.pathname.match(/^\/(?:embed|shorts|live)\/([^/?]+)/)?.[1] || "";
+            }
+          }
+          return /^[A-Za-z0-9_-]{11}$/.test(videoId) ? videoId : "";
+        } catch {
+          return "";
+        }
+      }
+
       function readJsonStorage(key, fallback) {
         try {
           const value = JSON.parse(localStorage.getItem(key) || "null");
@@ -3111,7 +3259,10 @@
       let personalAppIcons = readPersonalAppIcons();
       let dashboardWidgetPreferences = readDashboardWidgetPreferences();
       let musicSourceUrl = readMusicSourceUrl();
+      let youtubeVideoId = readYoutubeVideoId();
       let wallpaperPreferences = readWallpaperPreferences();
+      let launcherAppOrder = readLauncherAppOrder();
+      let launcherSectionOrder = readLauncherSectionOrder();
       let appIconPreviewUrl = "";
       let clerkInstance = null;
       let clerkLoadPromise = null;
@@ -4868,9 +5019,14 @@
           personalAppIcons = readPersonalAppIcons();
           dashboardWidgetPreferences = readDashboardWidgetPreferences();
           musicSourceUrl = readMusicSourceUrl();
+          youtubeVideoId = readYoutubeVideoId();
           wallpaperPreferences = readWallpaperPreferences();
+          launcherAppOrder = readLauncherAppOrder();
+          launcherSectionOrder = readLauncherSectionOrder();
           updateMusicPlayer();
+          updateYoutubePlayer();
           applyWallpaperPreferences();
+          renderLauncherSectionOrder();
           renderWebsiteApps();
           renderDashboard();
         }
@@ -5162,6 +5318,7 @@
           const tile = document.createElement("article");
           tile.className = "launcher-app";
           tile.dataset.websiteApp = app.id;
+          tile.dataset.launcherApp = `website-${app.id}`;
           tile.dataset.privateApp = String(app.private);
           tile.dataset.tone = String(index % 4 + 1);
           tile.innerHTML = `
@@ -5182,6 +5339,97 @@
           `;
           grid.append(tile);
         });
+        renderLauncherApps();
+      }
+
+      function renderLauncherApps() {
+        const grid = document.getElementById("custom-app-grid");
+        const tiles = [...grid.querySelectorAll("[data-launcher-app]")];
+        const availableIds = tiles.map((tile) => tile.dataset.launcherApp);
+        launcherAppOrder = [
+          ...launcherAppOrder.filter((id) => availableIds.includes(id)),
+          ...availableIds.filter((id) => !launcherAppOrder.includes(id)),
+        ];
+        const tileById = new Map(tiles.map((tile) => [tile.dataset.launcherApp, tile]));
+        launcherAppOrder.forEach((id) => {
+          const tile = tileById.get(id);
+          if (!tile) return;
+          let controls = tile.querySelector(".launcher-app-order");
+          if (!controls) {
+            controls = document.createElement("div");
+            controls.className = "launcher-app-order";
+            controls.setAttribute("aria-label", "Reorder app");
+            tile.append(controls);
+          }
+          const position = launcherAppOrder.indexOf(id);
+          controls.replaceChildren();
+          [
+            { label: "Move app left", offset: -1, glyph: "←", disabled: position === 0 },
+            { label: "Move app right", offset: 1, glyph: "→", disabled: position === launcherAppOrder.length - 1 },
+          ].forEach(({ label, offset, glyph, disabled }) => {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.textContent = glyph;
+            button.title = label;
+            button.setAttribute("aria-label", label);
+            button.disabled = disabled;
+            button.addEventListener("click", () => moveLauncherApp(id, offset));
+            controls.append(button);
+          });
+          grid.append(tile);
+        });
+      }
+
+      function moveLauncherApp(id, offset) {
+        const position = launcherAppOrder.indexOf(id);
+        const nextPosition = position + offset;
+        if (position < 0 || nextPosition < 0 || nextPosition >= launcherAppOrder.length) return;
+        const nextOrder = [...launcherAppOrder];
+        [nextOrder[position], nextOrder[nextPosition]] = [nextOrder[nextPosition], nextOrder[position]];
+        try {
+          localStorage.setItem(getUserStorageKey(launcherAppOrderStorageKey), JSON.stringify(nextOrder));
+        } catch (storageError) {
+          pop(`Could not save your app order: ${storageError.message}`);
+          return;
+        }
+        launcherAppOrder = nextOrder;
+        renderLauncherApps();
+      }
+
+      function renderLauncherSectionOrder() {
+        const shell = document.querySelector(".tablet-shell");
+        const sections = {
+          apps: document.getElementById("tablet-apps-section"),
+          widgets: document.getElementById("tablet-widgets-section"),
+        };
+        if (launcherSectionOrder[0] === "apps") {
+          shell.insertBefore(sections.apps, sections.widgets);
+        } else {
+          shell.insertBefore(sections.widgets, sections.apps);
+        }
+        ["apps", "widgets"].forEach((sectionId) => {
+          const button = document.getElementById(`move-${sectionId}-section`);
+          const isFirst = launcherSectionOrder[0] === sectionId;
+          button.textContent = isFirst ? "↓ Move section down" : "↑ Move section up";
+          button.setAttribute("aria-label", isFirst
+            ? `Move ${sectionId} section down`
+            : `Move ${sectionId} section up`);
+        });
+      }
+
+      function moveLauncherSection(sectionId) {
+        if (!["apps", "widgets"].includes(sectionId)) return;
+        const nextOrder = sectionId === launcherSectionOrder[0]
+          ? [...launcherSectionOrder].reverse()
+          : [sectionId, ...launcherSectionOrder.filter((id) => id !== sectionId)];
+        try {
+          localStorage.setItem(getUserStorageKey(launcherSectionOrderStorageKey), JSON.stringify(nextOrder));
+        } catch (storageError) {
+          pop(`Could not save the home screen section order: ${storageError.message}`);
+          return;
+        }
+        launcherSectionOrder = nextOrder;
+        renderLauncherSectionOrder();
       }
 
       function openAppEditor() {
@@ -6845,6 +7093,39 @@
         }
       }
 
+      function updateYoutubePlayer() {
+        const input = document.getElementById("youtube-video-url");
+        const player = document.getElementById("youtube-player");
+        const error = document.getElementById("youtube-player-error");
+        error.textContent = "";
+        input.value = youtubeVideoId ? `https://www.youtube.com/watch?v=${youtubeVideoId}` : "";
+        player.hidden = !youtubeVideoId;
+        if (youtubeVideoId) {
+          player.src = `https://www.youtube-nocookie.com/embed/${youtubeVideoId}?controls=1&rel=0`;
+        } else {
+          player.removeAttribute("src");
+        }
+      }
+
+      function saveYoutubeVideo(event) {
+        event.preventDefault();
+        const input = document.getElementById("youtube-video-url");
+        const error = document.getElementById("youtube-player-error");
+        const videoId = parseYoutubeVideoId(input.value);
+        if (!videoId) {
+          error.textContent = "Paste a valid YouTube video link.";
+          return;
+        }
+        try {
+          localStorage.setItem(getUserStorageKey(youtubeVideoStorageKey), videoId);
+        } catch (storageError) {
+          error.textContent = `Could not save this YouTube video: ${storageError.message}`;
+          return;
+        }
+        youtubeVideoId = videoId;
+        updateYoutubePlayer();
+      }
+
       async function playDashboardMusic() {
         const player = document.getElementById("dashboard-audio-player");
         const error = document.getElementById("music-player-error");
@@ -6941,9 +7222,11 @@
       }, 1000);
       setInterval(checkHypredAppReminder, 30 * 1000);
       updateMusicPlayer();
+      updateYoutubePlayer();
       applyWallpaperPreferences();
       updateTabletClock();
       setInterval(updateTabletClock, 60 * 1000);
+      renderLauncherSectionOrder();
       document.getElementById("app-editor-form").addEventListener("submit", saveWebsiteApp);
       document.getElementById("app-icon-file").addEventListener("change", previewAppIcon);
       renderWebsiteApps();

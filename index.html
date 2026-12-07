@@ -2747,14 +2747,13 @@
             <p>Everything you need, one tap away.</p>
           </div>
           <div class="tablet-greeting-actions">
-            <button class="tablet-add-app" type="button" onclick="openDashboardWidgetEditor()">Customize widgets</button>
             <button class="tablet-add-app" type="button" onclick="openWallpaperEditor()">Change background</button>
             <button class="tablet-add-app" id="show-background-button" type="button" onclick="showLauncherBackground(event)">Show background</button>
             <button class="tablet-add-app" type="button" onclick="openAppEditor()">＋ Add website</button>
           </div>
         </section>
-        <h2 class="launcher-canvas-heading">Your apps and widgets · Drag to arrange; resize between two sizes</h2>
-        <div class="launcher-canvas" id="launcher-canvas" aria-label="Your apps and widgets">
+        <h2 class="launcher-canvas-heading">Your apps · Drag to arrange and resize</h2>
+        <div class="launcher-canvas" id="launcher-canvas" aria-label="Your apps">
         <section class="launcher-app-source" id="tablet-apps-section" aria-labelledby="tablet-apps-title">
           <h2 id="tablet-apps-title">Your apps</h2>
           <div class="app-launcher-grid" id="custom-app-grid">
@@ -2779,97 +2778,6 @@
                 <span class="launcher-app-type">Future tools</span>
               </button>
             </article>
-          </div>
-        </section>
-        <section class="tablet-widgets" id="tablet-widgets-section" aria-labelledby="tablet-widgets-title">
-          <h2 id="tablet-widgets-title">Your widgets</h2>
-          <div class="overview-widget-layout" id="launcher-widget-layout">
-            <div class="overview-stats overview-widget" data-dashboard-widget="ticket-stats" data-layout-item="widget:ticket-stats" aria-label="Ticket summary">
-              <article class="overview-stat">
-                <span class="overview-stat-label">Total tickets</span>
-                <strong class="overview-stat-value" id="overview-total">0</strong>
-              </article>
-              <article class="overview-stat">
-                <span class="overview-stat-label">Active tickets</span>
-                <strong class="overview-stat-value" id="overview-active">0</strong>
-              </article>
-              <article class="overview-stat">
-                <span class="overview-stat-label">Open high priority</span>
-                <strong class="overview-stat-value" id="overview-high">0</strong>
-              </article>
-              <article class="overview-stat">
-                <span class="overview-stat-label">Scheduled reminders</span>
-                <strong class="overview-stat-value" id="overview-reminders">0</strong>
-              </article>
-            </div>
-            <section class="overview-panel overview-widget" data-dashboard-widget="ticket-status" data-layout-item="widget:ticket-status" aria-labelledby="overview-status-title">
-              <h3 id="overview-status-title">Tickets by status</h3>
-              <div class="overview-breakdown" id="overview-status-breakdown"></div>
-            </section>
-            <section class="overview-panel overview-priority overview-widget" data-dashboard-widget="ticket-priority" data-layout-item="widget:ticket-priority" aria-labelledby="overview-priority-title">
-              <h3 id="overview-priority-title">Tickets by priority</h3>
-              <div class="overview-breakdown" id="overview-priority-breakdown"></div>
-            </section>
-            <section class="overview-panel overview-chart overview-widget" data-dashboard-widget="ticket-age" data-layout-item="widget:ticket-age" aria-labelledby="overview-age-title">
-              <h3 id="overview-age-title">Active ticket age</h3>
-              <div class="overview-chart-bars overview-chart-age" id="overview-age-chart"></div>
-            </section>
-            <section class="overview-panel overview-chart overview-widget" data-dashboard-widget="ticket-activity" data-layout-item="widget:ticket-activity" aria-labelledby="overview-activity-title">
-              <h3 id="overview-activity-title">Updated in the last 7 days</h3>
-              <div class="overview-chart-bars" id="overview-activity-chart"></div>
-            </section>
-            <section class="overview-panel overview-chart overview-widget" data-dashboard-widget="resolution-time" data-layout-item="widget:resolution-time" aria-labelledby="overview-resolution-title">
-              <h3 id="overview-resolution-title">Resolution time</h3>
-              <div class="overview-chart-bars" id="overview-resolution-chart"></div>
-            </section>
-            <section class="overview-panel overview-widget overview-widget-recent" data-dashboard-widget="recent-tickets" data-layout-item="widget:recent-tickets" aria-labelledby="overview-recent-title">
-              <h3 id="overview-recent-title">Recently updated</h3>
-              <div class="overview-recent" id="overview-recent"></div>
-            </section>
-            <section class="overview-panel overview-widget" data-dashboard-widget="calendar" data-layout-item="widget:calendar" aria-labelledby="overview-calendar-title">
-              <h3 id="overview-calendar-title">Upcoming reminders</h3>
-              <div class="overview-widget-calendar-list" id="overview-calendar-list"></div>
-              <button class="search-clear" type="button" onclick="openDashboardApp('calendar')">Open calendar</button>
-            </section>
-            <section class="overview-panel overview-widget" data-dashboard-widget="clock" data-layout-item="widget:clock" aria-labelledby="overview-clock-title">
-              <h3 id="overview-clock-title">Date &amp; time</h3>
-              <time class="overview-clock-time" id="overview-clock-time"></time>
-              <div class="overview-clock-date" id="overview-clock-date"></div>
-            </section>
-            <section class="overview-panel overview-widget overview-widget-music" data-dashboard-widget="music" data-layout-item="widget:music" aria-labelledby="overview-music-title">
-              <h3 id="overview-music-title">Music player</h3>
-              <form onsubmit="saveMusicSource(event)">
-                <label class="sr-only" for="music-source-url">Direct audio URL</label>
-                <input id="music-source-url" type="url" placeholder="Paste a direct audio URL">
-                <button class="search-clear" type="submit">Load</button>
-              </form>
-              <small class="settings-hint">Use a direct audio file link.</small>
-              <audio id="dashboard-audio-player" controls preload="none" hidden></audio>
-              <div class="tablet-music-controls">
-                <button type="button" onclick="playDashboardMusic()">Play</button>
-                <button type="button" onclick="pauseDashboardMusic()">Pause</button>
-                <button type="button" onclick="reloadDashboardMusic()">Reload music</button>
-              </div>
-              <p class="app-editor-error" id="music-player-error" role="status"></p>
-            </section>
-            <section class="overview-panel overview-widget overview-widget-youtube" data-dashboard-widget="youtube" data-layout-item="widget:youtube" aria-labelledby="overview-youtube-title">
-              <h3 id="overview-youtube-title">YouTube music</h3>
-              <form onsubmit="saveYoutubeVideo(event)">
-                <label class="sr-only" for="youtube-video-url">YouTube video URL</label>
-                <input id="youtube-video-url" type="url" placeholder="Paste a YouTube video link">
-                <button class="search-clear" type="submit">Play</button>
-              </form>
-              <iframe
-                id="youtube-player"
-                title="YouTube music player"
-                loading="lazy"
-                referrerpolicy="strict-origin-when-cross-origin"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                allowfullscreen
-                hidden
-              ></iframe>
-              <p class="app-editor-error" id="youtube-player-error" role="status"></p>
-            </section>
           </div>
         </section>
         </div>
@@ -2953,17 +2861,6 @@
         <button type="button" onclick="closeSyncDialog()">Done</button>
       </div>
     </dialog>
-    <dialog class="search-dialog dashboard-widget-editor" id="dashboard-widget-dialog" aria-labelledby="dashboard-widget-title">
-      <div class="search-dialog-header">
-        <h2 id="dashboard-widget-title">Customize dashboard widgets</h2>
-        <button class="search-dialog-close" type="button" aria-label="Close widget editor" onclick="closeDashboardWidgetEditor()">&#215;</button>
-      </div>
-      <p>Choose which widgets to show and arrange their order. Your choices are saved for this account on this device.</p>
-      <ul class="dashboard-widget-list" id="dashboard-widget-list"></ul>
-      <div class="search-dialog-actions">
-        <button class="search-clear" type="button" onclick="closeDashboardWidgetEditor()">Done</button>
-      </div>
-    </dialog>
     <main id="app-content" hidden>
       <header class="page-header app-content-header">
         <h1>
@@ -3007,10 +2904,9 @@
         <div class="overview-heading">
           <div>
             <h2 id="overview-title">Overview</h2>
-            <p>Your ticket workload at a glance.</p>
+            <p>Quick access to tickets, calendar, and shared work.</p>
           </div>
           <div class="overview-heading-actions">
-            <button class="search-clear" type="button" onclick="openDashboardWidgetEditor()">Customize widgets</button>
             <button class="btn" type="button" onclick="setActivePage('tickets')">Manage tickets</button>
           </div>
         </div>
@@ -3042,76 +2938,6 @@
             <span>Integrations</span>
           </div>
         </aside>
-        <div class="overview-widget-layout" id="overview-widget-layout">
-          <div class="overview-stats overview-widget" data-overview-widget="ticket-stats" aria-label="Ticket summary">
-            <article class="overview-stat">
-              <span class="overview-stat-label">Total tickets</span>
-              <strong class="overview-stat-value" id="overview-total-mirror">0</strong>
-            </article>
-            <article class="overview-stat">
-              <span class="overview-stat-label">Active tickets</span>
-              <strong class="overview-stat-value" id="overview-active-mirror">0</strong>
-            </article>
-            <article class="overview-stat">
-              <span class="overview-stat-label">Open high priority</span>
-              <strong class="overview-stat-value" id="overview-high-mirror">0</strong>
-            </article>
-            <article class="overview-stat">
-              <span class="overview-stat-label">Scheduled reminders</span>
-              <strong class="overview-stat-value" id="overview-reminders-mirror">0</strong>
-            </article>
-          </div>
-          <section class="overview-panel overview-widget" data-overview-widget="ticket-status" aria-labelledby="overview-status-title-mirror">
-            <h3 id="overview-status-title-mirror">Tickets by status</h3>
-            <div class="overview-breakdown" id="overview-status-breakdown-mirror"></div>
-          </section>
-          <section class="overview-panel overview-priority overview-widget" data-overview-widget="ticket-priority" aria-labelledby="overview-priority-title-mirror">
-            <h3 id="overview-priority-title-mirror">Tickets by priority</h3>
-            <div class="overview-breakdown" id="overview-priority-breakdown-mirror"></div>
-          </section>
-          <section class="overview-panel overview-chart overview-widget" data-overview-widget="ticket-age" aria-labelledby="overview-age-title-mirror">
-            <h3 id="overview-age-title-mirror">Active ticket age</h3>
-            <div class="overview-chart-bars overview-chart-age" id="overview-age-chart-mirror"></div>
-          </section>
-          <section class="overview-panel overview-chart overview-widget" data-overview-widget="ticket-activity" aria-labelledby="overview-activity-title-mirror">
-            <h3 id="overview-activity-title-mirror">Updated in the last 7 days</h3>
-            <div class="overview-chart-bars" id="overview-activity-chart-mirror"></div>
-          </section>
-          <section class="overview-panel overview-chart overview-widget" data-overview-widget="resolution-time" aria-labelledby="overview-resolution-title-mirror">
-            <h3 id="overview-resolution-title-mirror">Resolution time</h3>
-            <div class="overview-chart-bars" id="overview-resolution-chart-mirror"></div>
-          </section>
-          <section class="overview-panel overview-widget overview-widget-recent" data-overview-widget="recent-tickets" aria-labelledby="overview-recent-title-mirror">
-            <h3 id="overview-recent-title-mirror">Recently updated</h3>
-            <div class="overview-recent" id="overview-recent-mirror"></div>
-          </section>
-          <section class="overview-panel overview-widget" data-overview-widget="calendar" aria-labelledby="overview-calendar-title-mirror">
-            <h3 id="overview-calendar-title-mirror">Upcoming reminders</h3>
-            <div class="overview-widget-calendar-list" id="overview-calendar-list-mirror"></div>
-            <button class="search-clear" type="button" onclick="openDashboardApp('calendar')">Open calendar</button>
-          </section>
-          <section class="overview-panel overview-widget" data-overview-widget="clock" aria-labelledby="overview-clock-title-mirror">
-            <h3 id="overview-clock-title-mirror">Date &amp; time</h3>
-            <time class="overview-clock-time" id="overview-clock-time-mirror"></time>
-            <div class="overview-clock-date" id="overview-clock-date-mirror"></div>
-          </section>
-          <section class="overview-panel overview-widget overview-widget-music" data-overview-widget="music" aria-labelledby="overview-music-title-mirror">
-            <h3 id="overview-music-title-mirror">Music player</h3>
-            <form onsubmit="saveMusicSource(event)">
-              <label class="sr-only" for="music-source-url-overview">Direct audio URL</label>
-              <input id="music-source-url-overview" type="url" placeholder="Paste a direct audio URL">
-              <button class="search-clear" type="submit">Load</button>
-            </form>
-            <small class="settings-hint">Use a direct audio file link.</small>
-            <audio id="dashboard-audio-player-overview" controls preload="none" hidden></audio>
-            <div class="tablet-music-controls">
-              <button type="button" onclick="playDashboardMusic('dashboard-audio-player-overview')">Play</button>
-              <button type="button" onclick="pauseDashboardMusic('dashboard-audio-player-overview')">Pause</button>
-              <button type="button" onclick="reloadDashboardMusic('dashboard-audio-player-overview')">Reload music</button>
-            </div>
-            <p class="app-editor-error" id="music-player-error-overview" role="status"></p>
-          </section>
-        </div>
       </section>
 
       <section class="settings-page" id="settings-page" aria-labelledby="settings-title" hidden>
@@ -3610,13 +3436,10 @@
       const savedFiltersStorageKey = "ticket_dashboard_saved_filters";
       const personalWebsiteAppsStorageKey = "ticket_dashboard_private_website_apps";
       const personalAppIconsStorageKey = "ticket_dashboard_personal_app_icons";
-      const dashboardWidgetsStorageKey = "ticket_dashboard_widgets";
-      const dashboardMusicStorageKey = "ticket_dashboard_music";
       const launcherWallpaperStorageKey = "ticket_dashboard_launcher_wallpaper";
       const launcherLayoutStorageKey = "ticket_dashboard_launcher_layout";
       const wallpaperVideoStorageKey = "ticket_dashboard_launcher_video";
       const teamMembersStorageKey = "ticket_dashboard_team_members";
-      const youtubeVideoStorageKey = "ticket_dashboard_youtube_video";
       const websiteAppsStorageKey = "website_launcher_apps";
       const syncWorkspaceStorageKey = "website_launcher_workspace_id";
       const supabaseProjectConfig = {
@@ -3637,20 +3460,6 @@
       const ticketPageSize = 20;
       const minimumColumnWidth = 90;
       const defaultColumnWidths = [46, 90, 110, 150, 140, 110, 120, 140, 320];
-      const dashboardWidgetDefinitions = [
-        { id: "ticket-stats", label: "Ticket summary" },
-        { id: "ticket-status", label: "Tickets by status" },
-        { id: "ticket-priority", label: "Tickets by priority" },
-        { id: "ticket-age", label: "Active ticket age" },
-        { id: "ticket-activity", label: "Recent ticket activity" },
-        { id: "resolution-time", label: "Resolution time" },
-        { id: "recent-tickets", label: "Recently updated tickets" },
-        { id: "calendar", label: "Upcoming reminders" },
-        { id: "clock", label: "Date and time" },
-        { id: "music", label: "Music player" },
-        { id: "youtube", label: "YouTube player" },
-      ];
-      const defaultDashboardWidgetIds = dashboardWidgetDefinitions.map(({ id }) => id);
 
       function getUserStorageKey(prefix, userId = syncUser?.id) {
         return `${prefix}_${userId ? encodeURIComponent(userId) : "guest"}`;
@@ -3783,58 +3592,6 @@
         }
       }
 
-      function readDashboardWidgetPreferences(userId = syncUser?.id) {
-        const stored = readJsonStorage(getUserStorageKey(dashboardWidgetsStorageKey, userId), null);
-        const storedOrder = Array.isArray(stored?.order)
-          ? stored.order.filter((id) => defaultDashboardWidgetIds.includes(id))
-          : [];
-        const order = [...new Set([...storedOrder, ...defaultDashboardWidgetIds])];
-        const enabled = Array.isArray(stored?.enabled)
-          ? defaultDashboardWidgetIds.filter((id) =>
-            stored.enabled.includes(id) || !storedOrder.includes(id)
-          )
-          : [...defaultDashboardWidgetIds];
-        return { order, enabled };
-      }
-
-      function readMusicSourceUrl(userId = syncUser?.id) {
-        return normalizeWebsiteUrl(localStorage.getItem(getUserStorageKey(dashboardMusicStorageKey, userId)));
-      }
-
-      function readYoutubeVideoId(userId = syncUser?.id) {
-        const videoId = localStorage.getItem(getUserStorageKey(youtubeVideoStorageKey, userId)) || "";
-        return /^[A-Za-z0-9_-]{11}$/.test(videoId) ? videoId : "";
-      }
-
-      function parseYoutubeVideoId(value) {
-        try {
-          const input = String(value || "").trim();
-          const url = new URL(input.includes("://") ? input : `https://${input}`);
-          if (url.protocol !== "https:" && url.protocol !== "http:") return "";
-          const host = url.hostname.toLowerCase();
-          const youtubeHosts = new Set([
-            "youtube.com",
-            "www.youtube.com",
-            "m.youtube.com",
-            "music.youtube.com",
-            "youtube-nocookie.com",
-            "www.youtube-nocookie.com",
-          ]);
-          let videoId = "";
-          if (host === "youtu.be") {
-            videoId = url.pathname.split("/").filter(Boolean)[0] || "";
-          } else if (youtubeHosts.has(host)) {
-            videoId = url.searchParams.get("v") || "";
-            if (!videoId) {
-              videoId = url.pathname.match(/^\/(?:embed|shorts|live)\/([^/?]+)/)?.[1] || "";
-            }
-          }
-          return /^[A-Za-z0-9_-]{11}$/.test(videoId) ? videoId : "";
-        } catch {
-          return "";
-        }
-      }
-
       function readJsonStorage(key, fallback) {
         try {
           const value = JSON.parse(localStorage.getItem(key) || "null");
@@ -3889,9 +3646,6 @@
       let syncUser = null;
       let personalWebsiteApps = readPersonalWebsiteApps();
       let personalAppIcons = readPersonalAppIcons();
-      let dashboardWidgetPreferences = readDashboardWidgetPreferences();
-      let musicSourceUrl = readMusicSourceUrl();
-      let youtubeVideoId = readYoutubeVideoId();
       let wallpaperPreferences = readWallpaperPreferences();
       let launcherLayout = readLauncherLayout();
       let wallpaperVideoObjectUrl = "";
@@ -5744,20 +5498,14 @@
           if (previousUserId) clearSyncWorkspace();
           personalWebsiteApps = readPersonalWebsiteApps();
           personalAppIcons = readPersonalAppIcons();
-          dashboardWidgetPreferences = readDashboardWidgetPreferences();
-          musicSourceUrl = readMusicSourceUrl();
-          youtubeVideoId = readYoutubeVideoId();
           wallpaperPreferences = readWallpaperPreferences();
           launcherLayout = readLauncherLayout();
-          updateMusicPlayer();
-          updateYoutubePlayer();
           applyWallpaperPreferences();
           loadWallpaperVideo().catch((error) => {
             document.getElementById("wallpaper-error").textContent =
               `Could not load your live wallpaper: ${error.message}`;
           });
           renderWebsiteApps();
-          renderDashboard();
         }
 
         document.getElementById("sync-sign-out-button").hidden = !session || !user;
@@ -6657,7 +6405,6 @@
           hour: "numeric",
           minute: "2-digit",
         });
-        updateDashboardClock();
       }
 
       function openWallpaperEditor() {
@@ -7947,7 +7694,6 @@
         const visibleTickets = getVisibleTickets();
         const isSorted = appliedTicketSearch.sort !== "";
 
-        renderDashboard();
         document.getElementById("ticket-table").className = `table profile-${activeProfile}`;
         updateTableWidth();
         document.querySelectorAll(".settings-panel [data-profile]").forEach((button) => {
@@ -8542,18 +8288,6 @@
         updateMusicPlayer();
       }
 
-      ["dashboard-audio-player", "dashboard-audio-player-overview"].forEach((id) => {
-        document.getElementById(id).addEventListener("error", () => {
-          if (document.getElementById(id).currentSrc) {
-            const errorId = id.endsWith("-overview")
-              ? "music-player-error-overview"
-              : "music-player-error";
-            document.getElementById(errorId).textContent =
-              "This audio source could not be played. Try a direct audio file link.";
-          }
-        });
-      });
-
       function toLocalDateTimeValue(date) {
         const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60 * 1000);
         return localDate.toISOString().slice(0, 16);
@@ -8569,8 +8303,6 @@
         updateCalendarCurrentTime();
       }, 1000);
       setInterval(checkHypredAppReminder, 30 * 1000);
-      updateMusicPlayer();
-      updateYoutubePlayer();
       applyWallpaperPreferences();
       loadWallpaperVideo().catch((error) => {
         document.getElementById("wallpaper-error").textContent =

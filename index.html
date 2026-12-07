@@ -372,24 +372,32 @@
 
       .page-navigation {
         display: flex;
-        gap: 10px;
-        margin: 12px 0;
+        width: fit-content;
+        gap: 4px;
+        margin: 12px 0 20px;
+        padding: 5px;
+        border: 1px solid #dfe6ef;
+        border-radius: 12px;
+        background: rgb(255 255 255 / 78%);
+        box-shadow: 0 8px 24px rgb(31 78 121 / 6%);
       }
 
       .page-tab {
-        padding: 10px 16px;
-        border: 1px solid #d3dce6;
-        border-radius: 6px;
+        min-width: 92px;
+        padding: 9px 14px;
+        border: 0;
+        border-radius: 8px;
         color: inherit;
-        background: #fff;
+        background: transparent;
         font: inherit;
+        font-weight: 650;
         cursor: pointer;
       }
 
       .page-tab[aria-pressed="true"] {
-        border-color: #4a90e2;
         color: #fff;
-        background: #4a90e2;
+        background: linear-gradient(135deg, #4a90e2, #315dad);
+        box-shadow: 0 6px 16px rgb(74 144 226 / 24%);
       }
 
       .stat-filter {
@@ -1289,11 +1297,23 @@
         align-items: flex-end;
         justify-content: space-between;
         gap: 16px;
+        padding: 22px 24px;
+        border: 1px solid #dce5ef;
+        border-radius: 16px;
+        background:
+          radial-gradient(circle at 85% 20%, rgb(74 144 226 / 12%), transparent 25%),
+          linear-gradient(135deg, #fff, #f8fbff);
+        box-shadow: 0 12px 30px rgb(31 78 121 / 7%);
       }
 
       .overview-heading h2,
       .overview-heading p {
         margin: 0;
+      }
+
+      .overview-heading h2 {
+        font-size: 1.65rem;
+        letter-spacing: -0.02em;
       }
 
       .overview-heading p {
@@ -1305,6 +1325,100 @@
         display: flex;
         flex-wrap: wrap;
         gap: 8px;
+      }
+
+      .overview-quick-actions {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+      }
+
+      .overview-quick-action {
+        display: grid;
+        grid-template-columns: 42px minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 12px;
+        min-height: 82px;
+        padding: 14px 16px;
+        border: 1px solid #dce5ef;
+        border-radius: 14px;
+        color: inherit;
+        background: #fff;
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+        transition: transform 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+      }
+
+      .overview-quick-action:hover {
+        transform: translateY(-2px);
+        border-color: #b7c9de;
+        box-shadow: 0 10px 24px rgb(31 78 121 / 8%);
+      }
+
+      .overview-quick-action-icon {
+        display: grid;
+        width: 42px;
+        height: 42px;
+        place-items: center;
+        border-radius: 12px;
+        color: #fff;
+        background: linear-gradient(135deg, #4a90e2, #315dad);
+        font-size: 1.15rem;
+        font-weight: 800;
+      }
+
+      .overview-quick-action strong,
+      .overview-quick-action small {
+        display: block;
+      }
+
+      .overview-quick-action small {
+        margin-top: 3px;
+        color: #667085;
+      }
+
+      .overview-quick-action-arrow {
+        color: #98a2b3;
+        font-size: 1.15rem;
+      }
+
+      .overview-roadmap {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: center;
+        gap: 16px;
+        padding: 16px 18px;
+        border: 1px solid #dce5ef;
+        border-radius: 14px;
+        background: linear-gradient(135deg, #f4f8ff, #faf7ff);
+      }
+
+      .overview-roadmap h3 {
+        margin: 0 0 4px;
+      }
+
+      .overview-roadmap p {
+        margin: 0;
+        color: #667085;
+        font-size: 0.88rem;
+      }
+
+      .overview-roadmap-tags {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 7px;
+      }
+
+      .overview-roadmap-tags span {
+        padding: 6px 9px;
+        border: 1px solid #d6ddea;
+        border-radius: 999px;
+        color: #526173;
+        background: rgb(255 255 255 / 78%);
+        font-size: 0.75rem;
+        font-weight: 700;
       }
 
       .overview-stats {
@@ -1443,7 +1557,9 @@
       .dark-mode .overview-heading p,
       .dark-mode .overview-stat-label,
       .dark-mode .overview-ticket-meta,
-      .dark-mode .overview-empty {
+      .dark-mode .overview-empty,
+      .dark-mode .overview-quick-action small,
+      .dark-mode .overview-roadmap p {
         color: #aab4c2;
       }
 
@@ -1452,6 +1568,20 @@
         color: #e5e7eb;
         border-color: #3a4351;
         background: #242b36;
+      }
+
+      .dark-mode .page-navigation,
+      .dark-mode .overview-heading,
+      .dark-mode .overview-quick-action,
+      .dark-mode .overview-roadmap {
+        border-color: #3a4351;
+        background: #242b36;
+      }
+
+      .dark-mode .overview-roadmap-tags span {
+        color: #cbd5e1;
+        border-color: #485365;
+        background: #303a49;
       }
 
       .dark-mode .overview-track {
@@ -1638,6 +1768,18 @@
         .overview-heading {
           align-items: flex-start;
           flex-direction: column;
+        }
+
+        .overview-quick-actions {
+          grid-template-columns: 1fr;
+        }
+
+        .overview-roadmap {
+          grid-template-columns: 1fr;
+        }
+
+        .overview-roadmap-tags {
+          justify-content: flex-start;
         }
 
         .overview-stats {
@@ -2582,6 +2724,13 @@
                 <span class="launcher-app-type">Workspace</span>
               </button>
             </article>
+            <article class="launcher-app" data-tone="3" data-launcher-app="future" data-layout-item="app:future">
+              <button class="launcher-app-open" type="button" onclick="pop('More tools are coming soon. This space is ready for future apps and integrations.')">
+                <span class="launcher-app-icon" aria-hidden="true">＋</span>
+                <span class="launcher-app-name">Coming soon</span>
+                <span class="launcher-app-type">Future tools</span>
+              </button>
+            </article>
           </div>
         </section>
         <section class="tablet-widgets" id="tablet-widgets-section" aria-labelledby="tablet-widgets-title">
@@ -2813,6 +2962,34 @@
             <button class="btn" type="button" onclick="setActivePage('tickets')">Manage tickets</button>
           </div>
         </div>
+        <div class="overview-quick-actions" aria-label="Quick actions">
+          <button class="overview-quick-action" type="button" onclick="setActivePage('tickets'); setTimeout(() => document.getElementById('tn')?.focus(), 0)">
+            <span class="overview-quick-action-icon" aria-hidden="true">＋</span>
+            <span><strong>New ticket</strong><small>Create and assign a ticket</small></span>
+            <span class="overview-quick-action-arrow" aria-hidden="true">›</span>
+          </button>
+          <button class="overview-quick-action" type="button" onclick="setActivePage('calendar')">
+            <span class="overview-quick-action-icon" aria-hidden="true">▣</span>
+            <span><strong>Open calendar</strong><small>Review reminders and due dates</small></span>
+            <span class="overview-quick-action-arrow" aria-hidden="true">›</span>
+          </button>
+          <button class="overview-quick-action" type="button" onclick="openTicketSearch()">
+            <span class="overview-quick-action-icon" aria-hidden="true">⌕</span>
+            <span><strong>Search tickets</strong><small>Find and filter your workspace</small></span>
+            <span class="overview-quick-action-arrow" aria-hidden="true">›</span>
+          </button>
+        </div>
+        <aside class="overview-roadmap" aria-label="Upcoming additions">
+          <div>
+            <h3>Built for what comes next</h3>
+            <p>More tools can be added to this workspace without changing the dashboard layout.</p>
+          </div>
+          <div class="overview-roadmap-tags" aria-label="Future features">
+            <span>Team tools</span>
+            <span>Reports</span>
+            <span>Integrations</span>
+          </div>
+        </aside>
         <div class="overview-widget-layout" id="overview-widget-layout">
           <div class="overview-stats overview-widget" data-overview-widget="ticket-stats" aria-label="Ticket summary">
             <article class="overview-stat">

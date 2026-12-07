@@ -2822,10 +2822,6 @@
               <h3 id="overview-resolution-title">Resolution time</h3>
               <div class="overview-chart-bars" id="overview-resolution-chart"></div>
             </section>
-            <section class="overview-panel overview-widget" data-dashboard-widget="team-workload" data-layout-item="widget:team-workload" aria-labelledby="overview-workload-title">
-              <h3 id="overview-workload-title">Team workload</h3>
-              <div class="overview-breakdown" id="overview-workload-breakdown"></div>
-            </section>
             <section class="overview-panel overview-widget overview-widget-recent" data-dashboard-widget="recent-tickets" data-layout-item="widget:recent-tickets" aria-labelledby="overview-recent-title">
               <h3 id="overview-recent-title">Recently updated</h3>
               <div class="overview-recent" id="overview-recent"></div>
@@ -3085,10 +3081,6 @@
             <h3 id="overview-resolution-title-mirror">Resolution time</h3>
             <div class="overview-chart-bars" id="overview-resolution-chart-mirror"></div>
           </section>
-          <section class="overview-panel overview-widget" data-overview-widget="team-workload" aria-labelledby="overview-workload-title-mirror">
-            <h3 id="overview-workload-title-mirror">Team workload</h3>
-            <div class="overview-breakdown" id="overview-workload-breakdown-mirror"></div>
-          </section>
           <section class="overview-panel overview-widget overview-widget-recent" data-overview-widget="recent-tickets" aria-labelledby="overview-recent-title-mirror">
             <h3 id="overview-recent-title-mirror">Recently updated</h3>
             <div class="overview-recent" id="overview-recent-mirror"></div>
@@ -3164,11 +3156,8 @@
             <div class="settings-options">
               <input id="team-member-name" placeholder="Add team member name">
               <button type="button" onclick="addTeamMember()">Add member</button>
-              <input id="ticket-template-name" placeholder="Template name">
-              <button type="button" onclick="createTicketTemplate()">Save current form as template</button>
             </div>
             <div id="team-member-list" class="ticket-tag-options"></div>
-            <div id="ticket-template-list" class="ticket-tag-options"></div>
           </div>
           <div>
             <h3>Reports</h3>
@@ -3246,11 +3235,6 @@
 
       <div class="card">
         <h3>Create Ticket</h3>
-        <label class="ticket-create-field">Ticket template
-          <select id="create-ticket-template" onchange="applyTicketTemplate(this.value)">
-            <option value="">Blank ticket</option>
-          </select>
-        </label>
         <div class="row">
           <div class="ticket-number-field">
             <input id="tn" placeholder="Ticket Number (leave blank for auto)" oninput="checkTicketNumberDuplicate(this.value)">
@@ -3632,7 +3616,6 @@
       const launcherLayoutStorageKey = "ticket_dashboard_launcher_layout";
       const wallpaperVideoStorageKey = "ticket_dashboard_launcher_video";
       const teamMembersStorageKey = "ticket_dashboard_team_members";
-      const ticketTemplatesStorageKey = "ticket_dashboard_ticket_templates";
       const youtubeVideoStorageKey = "ticket_dashboard_youtube_video";
       const websiteAppsStorageKey = "website_launcher_apps";
       const syncWorkspaceStorageKey = "website_launcher_workspace_id";
@@ -3661,7 +3644,6 @@
         { id: "ticket-age", label: "Active ticket age" },
         { id: "ticket-activity", label: "Recent ticket activity" },
         { id: "resolution-time", label: "Resolution time" },
-        { id: "team-workload", label: "Team workload" },
         { id: "recent-tickets", label: "Recently updated tickets" },
         { id: "calendar", label: "Upcoming reminders" },
         { id: "clock", label: "Date and time" },
@@ -3932,7 +3914,6 @@
       let pendingTicketDeletion = null;
       let needsTicketMigrationSave = false;
       let teamMembers = readArrayStorage(teamMembersStorageKey);
-      let ticketTemplates = readArrayStorage(ticketTemplatesStorageKey);
       let tickets = readArrayStorage(storageKey)
         .map((ticket) => {
           const cleanedTicket = stripLegacyReminderFields(ticket);
@@ -4020,7 +4001,6 @@
       function save() {
         localStorage.setItem(storageKey, JSON.stringify(tickets));
         localStorage.setItem(teamMembersStorageKey, JSON.stringify(teamMembers));
-        localStorage.setItem(ticketTemplatesStorageKey, JSON.stringify(ticketTemplates));
       }
 
       function saveNoteReminders() {
@@ -5036,47 +5016,6 @@
         renderTeamTools();
       }
 
-      function createTicketTemplate() {
-        const name = document.getElementById("ticket-template-name").value.trim();
-        if (!name) {
-          pop("Enter a template name.");
-          return;
-        }
-        ticketTemplates = ticketTemplates.filter((template) => template.name !== name);
-        ticketTemplates.push({
-          name,
-          customerName: document.getElementById("cn").value,
-          ticketFrom: document.getElementById("tf").value,
-          shortDescription: document.getElementById("sd").value,
-          status: document.getElementById("st").value,
-          priority: document.getElementById("priority").value,
-          team: document.getElementById("create-ticket-team").value,
-          tags: document.getElementById("create-ticket-tags").value,
-        });
-        save();
-        document.getElementById("ticket-template-name").value = "";
-        renderTeamTools();
-        pop(`Template "${name}" saved.`);
-      }
-
-      function applyTicketTemplate(templateName) {
-        const template = ticketTemplates.find((item) => item.name === templateName);
-        if (!template) return;
-        document.getElementById("cn").value = template.customerName || "";
-        document.getElementById("tf").value = template.ticketFrom || "";
-        document.getElementById("sd").value = template.shortDescription || "";
-        document.getElementById("st").value = template.status || "Assigned";
-        document.getElementById("priority").value = template.priority || "Medium";
-        document.getElementById("create-ticket-team").value = template.team || "";
-        document.getElementById("create-ticket-tags").value = template.tags || "";
-      }
-
-      function deleteTicketTemplate(name) {
-        ticketTemplates = ticketTemplates.filter((template) => template.name !== name);
-        save();
-        renderTeamTools();
-      }
-
       function renderTeamTools() {
         const datalist = document.getElementById("team-member-options");
         if (datalist) {
@@ -5091,23 +5030,6 @@
                 `<button type="button" class="ticket-tag-option" onclick="removeTeamMember(${escapeAttribute(JSON.stringify(name))})">${escapeHtml(name)} ×</button>`
               ).join("")
             : '<span class="settings-hint">No team members yet.</span>';
-        }
-        const templateList = document.getElementById("ticket-template-list");
-        if (templateList) {
-          templateList.innerHTML = ticketTemplates.length
-            ? ticketTemplates.map((template) =>
-                `<button type="button" class="ticket-tag-option" onclick="deleteTicketTemplate(${escapeAttribute(JSON.stringify(template.name))})">${escapeHtml(template.name)} ×</button>`
-              ).join("")
-            : '<span class="settings-hint">No ticket templates yet.</span>';
-        }
-        const select = document.getElementById("create-ticket-template");
-        if (select) {
-          const current = select.value;
-          select.innerHTML = '<option value="">Blank ticket</option>' +
-            ticketTemplates.map((template) =>
-              `<option value="${escapeAttribute(template.name)}">${escapeHtml(template.name)}</option>`
-            ).join("");
-          if (ticketTemplates.some((template) => template.name === current)) select.value = current;
         }
       }
 
@@ -8324,26 +8246,6 @@
           else resolutionBuckets[4][1] += 1;
         });
         renderChart("overview-resolution-chart", resolutionBuckets, true);
-
-        const workloadMap = new Map();
-        activeTickets.forEach((ticket) => {
-          const assignee = ticket.assignee?.trim() || "Unassigned";
-          workloadMap.set(assignee, (workloadMap.get(assignee) || 0) + 1);
-        });
-        const workloadCounts = [...workloadMap.entries()]
-          .sort((left, right) => right[1] - left[1])
-          .slice(0, 8);
-        setDashboardHtml("overview-workload-breakdown", workloadCounts.length
-          ? workloadCounts.map(([assignee, count]) => `
-              <div class="overview-breakdown-item">
-                <span>${escapeHtml(assignee)}</span>
-                <div class="overview-track" role="img" aria-label="${escapeAttribute(assignee)}: ${count} active tickets">
-                  <span style="width: ${active ? (count / active) * 100 : 0}%"></span>
-                </div>
-                <span class="overview-breakdown-count">${count}</span>
-              </div>
-            `).join("")
-          : '<p class="overview-empty">Assign tickets to teammates to see workload.</p>');
 
         const recentTickets = [...tickets]
           .sort((left, right) => Date.parse(right.lastUpdateAt) - Date.parse(left.lastUpdateAt))

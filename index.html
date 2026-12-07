@@ -1584,6 +1584,54 @@
         background: #303a49;
       }
 
+      .team-comment {
+        margin-top: 10px;
+        padding: 10px 12px;
+        border: 1px solid #dfe6ef;
+        border-left: 3px solid #8ea0b5;
+        border-radius: 8px;
+        background: #f8fafc;
+      }
+
+      .team-comment[data-visibility="public"] {
+        border-left-color: #16804a;
+        background: #f0fdf4;
+      }
+
+      .team-comment strong {
+        display: block;
+        margin-bottom: 4px;
+        font-size: 0.82rem;
+      }
+
+      .team-comment p {
+        margin: 0;
+        overflow-wrap: anywhere;
+      }
+
+      .team-comment small {
+        display: block;
+        margin-top: 5px;
+        color: #667085;
+      }
+
+      .mention {
+        padding: 1px 4px;
+        border-radius: 4px;
+        color: #315dad;
+        background: #eaf2ff;
+        font-weight: 700;
+      }
+
+      .dark-mode .team-comment {
+        border-color: #3a4351;
+        background: #303a49;
+      }
+
+      .dark-mode .team-comment[data-visibility="public"] {
+        background: #22382b;
+      }
+
       .dark-mode .overview-track {
         background: #3a4351;
       }
@@ -2770,6 +2818,14 @@
               <h3 id="overview-activity-title">Updated in the last 7 days</h3>
               <div class="overview-chart-bars" id="overview-activity-chart"></div>
             </section>
+            <section class="overview-panel overview-chart overview-widget" data-dashboard-widget="resolution-time" data-layout-item="widget:resolution-time" aria-labelledby="overview-resolution-title">
+              <h3 id="overview-resolution-title">Resolution time</h3>
+              <div class="overview-chart-bars" id="overview-resolution-chart"></div>
+            </section>
+            <section class="overview-panel overview-widget" data-dashboard-widget="team-workload" data-layout-item="widget:team-workload" aria-labelledby="overview-workload-title">
+              <h3 id="overview-workload-title">Team workload</h3>
+              <div class="overview-breakdown" id="overview-workload-breakdown"></div>
+            </section>
             <section class="overview-panel overview-widget overview-widget-recent" data-dashboard-widget="recent-tickets" data-layout-item="widget:recent-tickets" aria-labelledby="overview-recent-title">
               <h3 id="overview-recent-title">Recently updated</h3>
               <div class="overview-recent" id="overview-recent"></div>
@@ -2973,9 +3029,9 @@
             <span><strong>Open calendar</strong><small>Review reminders and due dates</small></span>
             <span class="overview-quick-action-arrow" aria-hidden="true">›</span>
           </button>
-          <button class="overview-quick-action" type="button" onclick="openTicketSearch()">
+          <button class="overview-quick-action" type="button" onclick="openTeamInbox()">
             <span class="overview-quick-action-icon" aria-hidden="true">⌕</span>
-            <span><strong>Search tickets</strong><small>Find and filter your workspace</small></span>
+            <span><strong>Team inbox</strong><small>Shared active tickets and updates</small></span>
             <span class="overview-quick-action-arrow" aria-hidden="true">›</span>
           </button>
         </div>
@@ -3024,6 +3080,14 @@
           <section class="overview-panel overview-chart overview-widget" data-overview-widget="ticket-activity" aria-labelledby="overview-activity-title-mirror">
             <h3 id="overview-activity-title-mirror">Updated in the last 7 days</h3>
             <div class="overview-chart-bars" id="overview-activity-chart-mirror"></div>
+          </section>
+          <section class="overview-panel overview-chart overview-widget" data-overview-widget="resolution-time" aria-labelledby="overview-resolution-title-mirror">
+            <h3 id="overview-resolution-title-mirror">Resolution time</h3>
+            <div class="overview-chart-bars" id="overview-resolution-chart-mirror"></div>
+          </section>
+          <section class="overview-panel overview-widget" data-overview-widget="team-workload" aria-labelledby="overview-workload-title-mirror">
+            <h3 id="overview-workload-title-mirror">Team workload</h3>
+            <div class="overview-breakdown" id="overview-workload-breakdown-mirror"></div>
           </section>
           <section class="overview-panel overview-widget overview-widget-recent" data-overview-widget="recent-tickets" aria-labelledby="overview-recent-title-mirror">
             <h3 id="overview-recent-title-mirror">Recently updated</h3>
@@ -3094,6 +3158,17 @@
                 Steven Settings (Default)
               </button>
             </div>
+          </div>
+          <div>
+            <h3>Team & collaboration</h3>
+            <div class="settings-options">
+              <input id="team-member-name" placeholder="Add team member name">
+              <button type="button" onclick="addTeamMember()">Add member</button>
+              <input id="ticket-template-name" placeholder="Template name">
+              <button type="button" onclick="createTicketTemplate()">Save current form as template</button>
+            </div>
+            <div id="team-member-list" class="ticket-tag-options"></div>
+            <div id="ticket-template-list" class="ticket-tag-options"></div>
           </div>
           <div>
             <h3>Reports</h3>
@@ -3171,6 +3246,11 @@
 
       <div class="card">
         <h3>Create Ticket</h3>
+        <label class="ticket-create-field">Ticket template
+          <select id="create-ticket-template" onchange="applyTicketTemplate(this.value)">
+            <option value="">Blank ticket</option>
+          </select>
+        </label>
         <div class="row">
           <div class="ticket-number-field">
             <input id="tn" placeholder="Ticket Number (leave blank for auto)" oninput="checkTicketNumberDuplicate(this.value)">
@@ -3184,6 +3264,15 @@
         <label class="ticket-create-field">Tags
           <input id="create-ticket-tags" placeholder="Customer, Escalation, Vendor">
         </label>
+        <div class="row">
+          <label class="ticket-create-field">Assignee
+            <input id="create-ticket-assignee" list="team-member-options" placeholder="Unassigned">
+          </label>
+          <label class="ticket-create-field">Team
+            <input id="create-ticket-team" placeholder="Support, Engineering, Billing">
+          </label>
+        </div>
+        <datalist id="team-member-options"></datalist>
         <div class="row">
           <input type="date" id="ad">
           <select id="st">
@@ -3305,6 +3394,14 @@
             Tag
             <input id="filter-tag" aria-label="Filter by tag" placeholder="Filter by tag...">
           </label>
+          <label for="filter-assignee">
+            Assignee
+            <input id="filter-assignee" list="team-member-options" placeholder="Filter by assignee...">
+          </label>
+          <label for="filter-team">
+            Team
+            <input id="filter-team" placeholder="Filter by team...">
+          </label>
           <label for="sort-tickets">
             Sort tickets
             <select id="sort-tickets" aria-label="Sort tickets">
@@ -3367,6 +3464,22 @@
           <label class="ticket-edit-wide">Tags
             <input id="edit-ticket-tags" placeholder="Customer, Escalation, Vendor">
           </label>
+          <label>Assignee
+            <input id="edit-ticket-assignee" list="team-member-options" placeholder="Unassigned">
+          </label>
+          <label>Team
+            <input id="edit-ticket-team" placeholder="Support, Engineering, Billing">
+          </label>
+          <label class="ticket-edit-wide">Add comment
+            <textarea id="ticket-comment-text" rows="3" placeholder="Write an update. Use @name to mention a teammate."></textarea>
+          </label>
+          <label>Comment visibility
+            <select id="ticket-comment-visibility">
+              <option value="internal">Internal only</option>
+              <option value="public">Customer-visible</option>
+            </select>
+          </label>
+          <div class="ticket-edit-wide" id="ticket-comments" aria-live="polite"></div>
           <p class="ticket-edit-error" id="ticket-edit-error" role="alert"></p>
         </div>
         <div class="search-dialog-actions">
@@ -3518,6 +3631,8 @@
       const launcherWallpaperStorageKey = "ticket_dashboard_launcher_wallpaper";
       const launcherLayoutStorageKey = "ticket_dashboard_launcher_layout";
       const wallpaperVideoStorageKey = "ticket_dashboard_launcher_video";
+      const teamMembersStorageKey = "ticket_dashboard_team_members";
+      const ticketTemplatesStorageKey = "ticket_dashboard_ticket_templates";
       const youtubeVideoStorageKey = "ticket_dashboard_youtube_video";
       const websiteAppsStorageKey = "website_launcher_apps";
       const syncWorkspaceStorageKey = "website_launcher_workspace_id";
@@ -3545,6 +3660,8 @@
         { id: "ticket-priority", label: "Tickets by priority" },
         { id: "ticket-age", label: "Active ticket age" },
         { id: "ticket-activity", label: "Recent ticket activity" },
+        { id: "resolution-time", label: "Resolution time" },
+        { id: "team-workload", label: "Team workload" },
         { id: "recent-tickets", label: "Recently updated tickets" },
         { id: "calendar", label: "Upcoming reminders" },
         { id: "clock", label: "Date and time" },
@@ -3768,6 +3885,8 @@
         priority: "",
         ticketFrom: "",
         tag: "",
+        assignee: "",
+        team: "",
         sort: "",
       };
       let notificationQueue = [];
@@ -3812,9 +3931,17 @@
       let editingTicketIndex = -1;
       let pendingTicketDeletion = null;
       let needsTicketMigrationSave = false;
+      let teamMembers = readArrayStorage(teamMembersStorageKey);
+      let ticketTemplates = readArrayStorage(ticketTemplatesStorageKey);
       let tickets = readArrayStorage(storageKey)
         .map((ticket) => {
           const cleanedTicket = stripLegacyReminderFields(ticket);
+          if (!Array.isArray(cleanedTicket.comments)) {
+            cleanedTicket.comments = [];
+            needsTicketMigrationSave = true;
+          }
+          if (!cleanedTicket.assignee) cleanedTicket.assignee = "";
+          if (!cleanedTicket.team) cleanedTicket.team = "";
           if (!Array.isArray(cleanedTicket.notes)) {
             cleanedTicket.notes = [];
             needsTicketMigrationSave = true;
@@ -3892,6 +4019,8 @@
 
       function save() {
         localStorage.setItem(storageKey, JSON.stringify(tickets));
+        localStorage.setItem(teamMembersStorageKey, JSON.stringify(teamMembers));
+        localStorage.setItem(ticketTemplatesStorageKey, JSON.stringify(ticketTemplates));
       }
 
       function saveNoteReminders() {
@@ -4865,6 +4994,123 @@
         pop(`Ticket ${ticketNumber} deleted.`);
       }
 
+      function getCurrentTeamMemberName() {
+        return activeProfile === "osamah" ? "Osamah" : "Steven";
+      }
+
+      function escapeMentionText(value) {
+        return escapeHtml(String(value)).replace(/(^|\s)@([A-Za-z][\w-]*)/g,
+          '$1<span class="mention">@$2</span>');
+      }
+
+      function renderTicketComments(ticket) {
+        const container = document.getElementById("ticket-comments");
+        const comments = Array.isArray(ticket.comments) ? ticket.comments : [];
+        container.innerHTML = comments.length
+          ? comments.map((comment) => `
+              <article class="team-comment" data-visibility="${comment.visibility === "public" ? "public" : "internal"}">
+                <strong>${escapeHtml(comment.author || "Team member")} · ${comment.visibility === "public" ? "Customer-visible" : "Internal"}</strong>
+                <p>${escapeMentionText(comment.text || "")}</p>
+                <small>${escapeHtml(formatDate(comment.timestamp, { dateStyle: "medium", timeStyle: "short" }))}</small>
+              </article>
+            `).join("")
+          : '<p class="overview-empty">No comments yet.</p>';
+      }
+
+      function addTeamMember() {
+        const input = document.getElementById("team-member-name");
+        const name = input.value.trim();
+        if (!name) return;
+        if (!teamMembers.some((member) => member.toLowerCase() === name.toLowerCase())) {
+          teamMembers.push(name);
+          teamMembers.sort((left, right) => left.localeCompare(right));
+          save();
+          renderTeamTools();
+        }
+        input.value = "";
+      }
+
+      function removeTeamMember(name) {
+        teamMembers = teamMembers.filter((member) => member !== name);
+        save();
+        renderTeamTools();
+      }
+
+      function createTicketTemplate() {
+        const name = document.getElementById("ticket-template-name").value.trim();
+        if (!name) {
+          pop("Enter a template name.");
+          return;
+        }
+        ticketTemplates = ticketTemplates.filter((template) => template.name !== name);
+        ticketTemplates.push({
+          name,
+          customerName: document.getElementById("cn").value,
+          ticketFrom: document.getElementById("tf").value,
+          shortDescription: document.getElementById("sd").value,
+          status: document.getElementById("st").value,
+          priority: document.getElementById("priority").value,
+          team: document.getElementById("create-ticket-team").value,
+          tags: document.getElementById("create-ticket-tags").value,
+        });
+        save();
+        document.getElementById("ticket-template-name").value = "";
+        renderTeamTools();
+        pop(`Template "${name}" saved.`);
+      }
+
+      function applyTicketTemplate(templateName) {
+        const template = ticketTemplates.find((item) => item.name === templateName);
+        if (!template) return;
+        document.getElementById("cn").value = template.customerName || "";
+        document.getElementById("tf").value = template.ticketFrom || "";
+        document.getElementById("sd").value = template.shortDescription || "";
+        document.getElementById("st").value = template.status || "Assigned";
+        document.getElementById("priority").value = template.priority || "Medium";
+        document.getElementById("create-ticket-team").value = template.team || "";
+        document.getElementById("create-ticket-tags").value = template.tags || "";
+      }
+
+      function deleteTicketTemplate(name) {
+        ticketTemplates = ticketTemplates.filter((template) => template.name !== name);
+        save();
+        renderTeamTools();
+      }
+
+      function renderTeamTools() {
+        const datalist = document.getElementById("team-member-options");
+        if (datalist) {
+          datalist.innerHTML = teamMembers.map((name) =>
+            `<option value="${escapeAttribute(name)}"></option>`
+          ).join("");
+        }
+        const memberList = document.getElementById("team-member-list");
+        if (memberList) {
+          memberList.innerHTML = teamMembers.length
+            ? teamMembers.map((name) =>
+                `<button type="button" class="ticket-tag-option" onclick="removeTeamMember(${escapeAttribute(JSON.stringify(name))})">${escapeHtml(name)} ×</button>`
+              ).join("")
+            : '<span class="settings-hint">No team members yet.</span>';
+        }
+        const templateList = document.getElementById("ticket-template-list");
+        if (templateList) {
+          templateList.innerHTML = ticketTemplates.length
+            ? ticketTemplates.map((template) =>
+                `<button type="button" class="ticket-tag-option" onclick="deleteTicketTemplate(${escapeAttribute(JSON.stringify(template.name))})">${escapeHtml(template.name)} ×</button>`
+              ).join("")
+            : '<span class="settings-hint">No ticket templates yet.</span>';
+        }
+        const select = document.getElementById("create-ticket-template");
+        if (select) {
+          const current = select.value;
+          select.innerHTML = '<option value="">Blank ticket</option>' +
+            ticketTemplates.map((template) =>
+              `<option value="${escapeAttribute(template.name)}">${escapeHtml(template.name)}</option>`
+            ).join("");
+          if (ticketTemplates.some((template) => template.name === current)) select.value = current;
+        }
+      }
+
       function openTicketEditor(index) {
         if (isTicketLocked(tickets[index])) return;
         editingTicketIndex = index;
@@ -4878,6 +5124,11 @@
         document.getElementById("edit-ticket-link").value = ticket.ticketLink || "";
         document.getElementById("edit-ticket-description").value = ticket.shortDescription || "";
         document.getElementById("edit-ticket-tags").value = (ticket.tags || []).join(", ");
+        document.getElementById("edit-ticket-assignee").value = ticket.assignee || "";
+        document.getElementById("edit-ticket-team").value = ticket.team || "";
+        document.getElementById("ticket-comment-text").value = "";
+        document.getElementById("ticket-comment-visibility").value = "internal";
+        renderTicketComments(ticket);
         document.getElementById("ticket-edit-error").textContent = "";
         document.getElementById("ticket-editor-dialog").showModal();
       }
@@ -4930,6 +5181,24 @@
         ticket.shortDescription = document.getElementById("edit-ticket-description").value.trim();
         ticket.priority = priority;
         ticket.tags = tags;
+        ticket.assignee = document.getElementById("edit-ticket-assignee").value.trim();
+        ticket.team = document.getElementById("edit-ticket-team").value.trim();
+
+        const commentText = document.getElementById("ticket-comment-text").value.trim();
+        if (commentText) {
+          if (!Array.isArray(ticket.comments)) ticket.comments = [];
+          ticket.comments.unshift({
+            text: commentText,
+            visibility: document.getElementById("ticket-comment-visibility").value,
+            author: getCurrentTeamMemberName(),
+            timestamp: changedAt.toISOString(),
+          });
+          ticket.notes.push({
+            date: changedAt.toLocaleString(),
+            timestamp: changedAt.getTime(),
+            text: `${commentText.slice(0, 80)}${commentText.length > 80 ? "..." : ""}`,
+          });
+        }
 
         if (ticket.status !== status) {
           ticket.status = status;
@@ -5041,6 +5310,9 @@
           lastUpdateAt: createdAt.toISOString(),
           lastUpdate: formatLastUpdate(createdAt),
           notes: [],
+          comments: [],
+          assignee: document.getElementById("create-ticket-assignee").value.trim(),
+          team: document.getElementById("create-ticket-team").value.trim(),
           tags: [...new Set(document.getElementById("create-ticket-tags").value
             .split(",")
             .map((tag) => tag.trim())
@@ -6614,6 +6886,25 @@
         saveWallpaperPreferences({ ...wallpaperPreferences, motion });
       }
 
+      function openTeamInbox() {
+        setActivePage("tickets");
+        setCategoryFilter("Active");
+        appliedTicketSearch = {
+          ticketNumber: "",
+          customer: "",
+          quickText: "",
+          lastUpdated: "",
+          status: "",
+          priority: "",
+          ticketFrom: "",
+          tag: "",
+          assignee: "",
+          team: "",
+          sort: "newest",
+        };
+        resetTicketList();
+      }
+
       function setActivePage(page) {
         if (!["overview", "tickets", "calendar", "settings"].includes(page)) return;
         activePage = page;
@@ -7277,6 +7568,16 @@
       function openTicketSearch() {
         const dialog = document.getElementById("ticket-search-dialog");
         if (dialog.open) return;
+        document.getElementById("filter-ticket-number").value = appliedTicketSearch.ticketNumber || "";
+        document.getElementById("filter-customer").value = appliedTicketSearch.customer || "";
+        document.getElementById("filter-last-updated").value = appliedTicketSearch.lastUpdated || "";
+        document.getElementById("filter-status").value = appliedTicketSearch.status || "";
+        document.getElementById("filter-priority").value = appliedTicketSearch.priority || "";
+        document.getElementById("filter-ticket-from").value = appliedTicketSearch.ticketFrom || "";
+        document.getElementById("filter-tag").value = appliedTicketSearch.tag || "";
+        document.getElementById("filter-assignee").value = appliedTicketSearch.assignee || "";
+        document.getElementById("filter-team").value = appliedTicketSearch.team || "";
+        document.getElementById("sort-tickets").value = appliedTicketSearch.sort || "";
         dialog.showModal();
         document.getElementById("filter-ticket-number").focus();
       }
@@ -7295,6 +7596,8 @@
           "filter-priority",
           "filter-ticket-from",
           "filter-tag",
+          "filter-assignee",
+          "filter-team",
           "sort-tickets",
         ].forEach((id) => {
           document.getElementById(id).value = "";
@@ -7308,6 +7611,8 @@
           priority: "",
           ticketFrom: "",
           tag: "",
+          assignee: "",
+          team: "",
           sort: "",
         };
         resetTicketList();
@@ -7323,6 +7628,8 @@
           priority: document.getElementById("filter-priority").value,
           ticketFrom: document.getElementById("filter-ticket-from").value,
           tag: document.getElementById("filter-tag").value.trim().toLowerCase(),
+          assignee: document.getElementById("filter-assignee").value.trim().toLowerCase(),
+          team: document.getElementById("filter-team").value.trim().toLowerCase(),
           sort: document.getElementById("sort-tickets").value,
         };
         closeTicketSearch();
@@ -7342,6 +7649,8 @@
           priority: document.getElementById("filter-priority").value,
           ticketFrom: document.getElementById("filter-ticket-from").value,
           tag: document.getElementById("filter-tag").value.trim().toLowerCase(),
+          assignee: document.getElementById("filter-assignee").value.trim().toLowerCase(),
+          team: document.getElementById("filter-team").value.trim().toLowerCase(),
           sort: document.getElementById("sort-tickets").value,
         };
         savedTicketFilters = savedTicketFilters.filter((saved) => saved.name !== filter.name);
@@ -7362,6 +7671,8 @@
         document.getElementById("filter-priority").value = filter.priority || "";
         document.getElementById("filter-ticket-from").value = filter.ticketFrom || "";
         document.getElementById("filter-tag").value = filter.tag || "";
+        document.getElementById("filter-assignee").value = filter.assignee || "";
+        document.getElementById("filter-team").value = filter.team || "";
         document.getElementById("sort-tickets").value = filter.sort || "";
         appliedTicketSearch = { ...filter };
         delete appliedTicketSearch.name;
@@ -7593,6 +7904,10 @@
           (!appliedTicketSearch.tag || (ticket.tags || []).some((tag) =>
             String(tag).toLowerCase().includes(appliedTicketSearch.tag))) &&
           (!appliedTicketSearch.priority || ticket.priority === appliedTicketSearch.priority) &&
+          (!appliedTicketSearch.assignee ||
+            (ticket.assignee || "").toLowerCase().includes(appliedTicketSearch.assignee)) &&
+          (!appliedTicketSearch.team ||
+            (ticket.team || "").toLowerCase().includes(appliedTicketSearch.team)) &&
           (!appliedTicketSearch.ticketFrom ||
             (ticket.ticketFrom || "").trim().toUpperCase() === appliedTicketSearch.ticketFrom) &&
           (!appliedTicketSearch.tag || (ticket.tags || []).some((tag) =>
@@ -7602,6 +7917,9 @@
             ticket.ticketNumber,
             ticket.customerName,
             ticket.shortDescription,
+            ticket.assignee,
+            ticket.team,
+            ...(ticket.comments || []).map((comment) => comment.text),
           ].some((value) => String(value || "").toLowerCase().includes(appliedTicketSearch.quickText))) &&
           matchesCategory(ticket)
         );
@@ -7787,6 +8105,7 @@
                     </button>
                   </div>
                   ${ticket.tags?.length ? `<div class="ticket-tag-list">${ticket.tags.map((tag) => `<span class="ticket-tag">${escapeHtml(tag)}</span>`).join("")}</div>` : ""}
+                  <p><strong>Assignee:</strong> ${escapeHtml(ticket.assignee || "Unassigned")} &nbsp; <strong>Team:</strong> ${escapeHtml(ticket.team || "No team")}</p>
                   <select onchange="statusChange(${index}, this.value)" ${isLocked ? "disabled" : ""}>
                     <option selected>${ticket.status}</option>
                     <option>Assigned</option>
@@ -7812,6 +8131,13 @@
                   </button>
                   ${sortNotesNewestFirst(ticket.notes).map((note) => `
                     <div class="note">${note.date}<br>${note.text}</div>
+                  `).join("")}
+                  ${(ticket.comments || []).slice(0, 5).map((comment) => `
+                    <div class="team-comment" data-visibility="${comment.visibility === "public" ? "public" : "internal"}">
+                      <strong>${escapeHtml(comment.author || "Team member")} · ${comment.visibility === "public" ? "Customer-visible" : "Internal"}</strong>
+                      <p>${escapeMentionText(comment.text || "")}</p>
+                      <small>${escapeHtml(formatDate(comment.timestamp, { dateStyle: "medium", timeStyle: "short" }))}</small>
+                    </div>
                   `).join("")}
                   <div class="reminder">
                     ${
@@ -7978,6 +8304,46 @@
           ]);
         }
         renderChart("overview-activity-chart", activityCounts, true);
+
+        const resolutionBuckets = [
+          ["< 1 day", 0],
+          ["1-3 days", 0],
+          ["4-7 days", 0],
+          ["8-30 days", 0],
+          ["30+ days", 0],
+        ];
+        tickets.forEach((ticket) => {
+          const resolvedAt = Date.parse(ticket.resolvedAt || ticket.closedAt);
+          const createdAt = Date.parse(ticket.createdAt);
+          if (!Number.isFinite(resolvedAt) || !Number.isFinite(createdAt)) return;
+          const resolutionDays = Math.max(0, (resolvedAt - createdAt) / (24 * 60 * 60 * 1000));
+          if (resolutionDays < 1) resolutionBuckets[0][1] += 1;
+          else if (resolutionDays < 4) resolutionBuckets[1][1] += 1;
+          else if (resolutionDays < 8) resolutionBuckets[2][1] += 1;
+          else if (resolutionDays < 31) resolutionBuckets[3][1] += 1;
+          else resolutionBuckets[4][1] += 1;
+        });
+        renderChart("overview-resolution-chart", resolutionBuckets, true);
+
+        const workloadMap = new Map();
+        activeTickets.forEach((ticket) => {
+          const assignee = ticket.assignee?.trim() || "Unassigned";
+          workloadMap.set(assignee, (workloadMap.get(assignee) || 0) + 1);
+        });
+        const workloadCounts = [...workloadMap.entries()]
+          .sort((left, right) => right[1] - left[1])
+          .slice(0, 8);
+        setDashboardHtml("overview-workload-breakdown", workloadCounts.length
+          ? workloadCounts.map(([assignee, count]) => `
+              <div class="overview-breakdown-item">
+                <span>${escapeHtml(assignee)}</span>
+                <div class="overview-track" role="img" aria-label="${escapeAttribute(assignee)}: ${count} active tickets">
+                  <span style="width: ${active ? (count / active) * 100 : 0}%"></span>
+                </div>
+                <span class="overview-breakdown-count">${count}</span>
+              </div>
+            `).join("")
+          : '<p class="overview-empty">Assign tickets to teammates to see workload.</p>');
 
         const recentTickets = [...tickets]
           .sort((left, right) => Date.parse(right.lastUpdateAt) - Date.parse(left.lastUpdateAt))
@@ -8321,6 +8687,7 @@
       document.getElementById("color-blind-toggle").setAttribute("aria-pressed", String(colorBlindMode));
       initializeColumnResizing();
       renderSavedTicketFilters();
+      renderTeamTools();
       updateBrowserNotificationButton();
       render();
       window.addEventListener("load", () => {

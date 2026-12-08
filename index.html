@@ -154,7 +154,6 @@
       .dark-mode .card,
       .dark-mode .stat,
       .dark-mode .table,
-      .dark-mode .bulk-ticket-toolbar,
       .dark-mode .notif-dialog {
         color: #e5e7eb;
         border-color: #3a4351;
@@ -609,44 +608,6 @@
         justify-content: space-between;
         gap: 10px;
         margin: 10px 0;
-      }
-
-      .bulk-ticket-toolbar {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        flex-wrap: wrap;
-        gap: 10px;
-        margin: 10px 0;
-        padding: 10px;
-        border: 1px solid #d3dce6;
-        border-radius: 8px;
-        background: #fff;
-      }
-
-      .bulk-ticket-selection,
-      .bulk-ticket-actions {
-        display: flex;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 8px;
-      }
-
-      .bulk-ticket-actions label {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-      }
-
-      .bulk-ticket-actions select {
-        width: auto;
-        min-width: 130px;
-      }
-
-      .ticket-select-checkbox {
-        width: auto;
-        margin: 0;
-        vertical-align: middle;
       }
 
       .ticket-quick-search {
@@ -2176,6 +2137,56 @@
         backdrop-filter: blur(12px);
       }
 
+      .launcher-note {
+        grid-column: span 2;
+        grid-row: span 2;
+        align-content: stretch !important;
+        justify-items: stretch !important;
+        padding: 14px !important;
+        background: rgb(255 248 199 / 94%) !important;
+        color: #4b4323;
+      }
+
+      .launcher-note-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .launcher-note-header strong {
+        font-size: 0.95rem;
+      }
+
+      .launcher-note-status {
+        color: #796a35;
+        font-size: 0.72rem;
+      }
+
+      .launcher-note textarea {
+        width: 100%;
+        min-height: 150px;
+        resize: vertical;
+        padding: 10px;
+        border: 1px solid rgb(132 113 48 / 24%);
+        border-radius: 10px;
+        color: #4b4323;
+        background: rgb(255 255 255 / 62%);
+        font: inherit;
+        line-height: 1.45;
+      }
+
+      .dark-mode .launcher-note {
+        background: rgb(92 82 44 / 94%) !important;
+        color: #fff3bd;
+      }
+
+      .dark-mode .launcher-note textarea {
+        color: #fff3bd;
+        border-color: rgb(255 243 189 / 24%);
+        background: rgb(32 35 43 / 48%);
+      }
+
       .launcher-drag-handle {
         position: absolute;
         z-index: 1;
@@ -2771,12 +2782,17 @@
                 <span class="launcher-app-type">Workspace</span>
               </button>
             </article>
-            <article class="launcher-app" data-tone="3" data-launcher-app="future" data-layout-item="app:future">
-              <button class="launcher-app-open" type="button" onclick="pop('More tools are coming soon. This space is ready for future apps and integrations.')">
-                <span class="launcher-app-icon" aria-hidden="true">＋</span>
-                <span class="launcher-app-name">Coming soon</span>
-                <span class="launcher-app-type">Future tools</span>
-              </button>
+            <article class="launcher-app launcher-note" data-launcher-app="note" data-layout-item="app:note">
+              <div class="launcher-note-header">
+                <strong>Quick note</strong>
+                <span class="launcher-note-status" id="quick-note-status">Saved</span>
+              </div>
+              <textarea
+                id="launcher-quick-note"
+                aria-label="Quick note"
+                placeholder="Write something down..."
+                oninput="saveQuickNote(this.value)"
+              ></textarea>
             </article>
           </div>
         </section>
@@ -2927,17 +2943,38 @@
             <span class="overview-quick-action-arrow" aria-hidden="true">›</span>
           </button>
         </div>
-        <aside class="overview-roadmap" aria-label="Upcoming additions">
-          <div>
-            <h3>Built for what comes next</h3>
-            <p>More tools can be added to this workspace without changing the dashboard layout.</p>
-          </div>
-          <div class="overview-roadmap-tags" aria-label="Future features">
-            <span>Team tools</span>
-            <span>Reports</span>
-            <span>Integrations</span>
-          </div>
-        </aside>
+        <div class="overview-stats" aria-label="Ticket summary">
+          <article class="overview-stat">
+            <span class="overview-stat-label">Total tickets</span>
+            <strong class="overview-stat-value" id="overview-total">0</strong>
+          </article>
+          <article class="overview-stat">
+            <span class="overview-stat-label">Active tickets</span>
+            <strong class="overview-stat-value" id="overview-active">0</strong>
+          </article>
+          <article class="overview-stat">
+            <span class="overview-stat-label">High priority</span>
+            <strong class="overview-stat-value" id="overview-high">0</strong>
+          </article>
+          <article class="overview-stat">
+            <span class="overview-stat-label">Scheduled reminders</span>
+            <strong class="overview-stat-value" id="overview-reminders">0</strong>
+          </article>
+        </div>
+        <div class="overview-widget-layout">
+          <section class="overview-panel">
+            <h3>Status breakdown</h3>
+            <div class="overview-breakdown" id="overview-status-breakdown"></div>
+          </section>
+          <section class="overview-panel">
+            <h3>Priority breakdown</h3>
+            <div class="overview-breakdown overview-priority" id="overview-priority-breakdown"></div>
+          </section>
+          <section class="overview-panel overview-widget-recent">
+            <h3>Recent activity</h3>
+            <div class="overview-recent" id="overview-recent"></div>
+          </section>
+        </div>
       </section>
 
       <section class="settings-page" id="settings-page" aria-labelledby="settings-title" hidden>
@@ -3115,44 +3152,6 @@
         >
         <button class="btn" type="button" onclick="openTicketSearch()">Search and filter tickets</button>
       </div>
-      <div class="bulk-ticket-toolbar" aria-label="Bulk ticket actions">
-        <div class="bulk-ticket-selection">
-          <span id="bulk-ticket-selection-count" role="status" aria-live="polite">0 selected</span>
-          <button class="search-clear" id="select-all-matching-tickets" type="button" onclick="selectAllMatchingTickets()">
-            Select all matching tickets
-          </button>
-          <button class="search-clear" id="clear-ticket-selection" type="button" onclick="clearSelectedTickets()" disabled>
-            Clear selection
-          </button>
-        </div>
-        <div class="bulk-ticket-actions">
-          <label for="bulk-ticket-status">Status
-            <select id="bulk-ticket-status">
-              <option value="">Choose status...</option>
-              <option>Assigned</option>
-              <option>In Progress</option>
-              <option>Pending</option>
-              <option>Staged</option>
-              <option>Resolved</option>
-              <option>Closed</option>
-            </select>
-          </label>
-          <button class="search-clear" id="apply-bulk-ticket-status" type="button" onclick="applyBulkTicketStatus()" disabled>
-            Apply status
-          </button>
-          <label for="bulk-ticket-priority">Priority
-            <select id="bulk-ticket-priority">
-              <option value="">Choose priority...</option>
-              <option>High</option>
-              <option>Medium</option>
-              <option>Low</option>
-            </select>
-          </label>
-          <button class="search-clear" id="apply-bulk-ticket-priority" type="button" onclick="applyBulkTicketPriority()" disabled>
-            Apply priority
-          </button>
-        </div>
-      </div>
       <dialog class="search-dialog" id="ticket-search-dialog" aria-labelledby="ticket-search-title">
         <div class="search-dialog-header">
           <h2 id="ticket-search-title">Search and filter tickets</h2>
@@ -3300,7 +3299,6 @@
       <div class="table-container">
         <table class="table profile-steven" id="ticket-table">
           <colgroup>
-            <col data-column-key="selection">
             <col data-column-key="order">
             <col data-column-key="ticket-number">
             <col data-column-key="customer">
@@ -3312,15 +3310,6 @@
           </colgroup>
           <thead>
             <tr>
-              <th>
-                <input
-                  class="ticket-select-checkbox"
-                  id="select-visible-tickets"
-                  type="checkbox"
-                  aria-label="Select eligible tickets on this page"
-                  onchange="setVisibleTicketSelection(this.checked)"
-                >
-              </th>
               <th>Order</th>
               <th>Ticket #</th>
               <th>Customer</th>
@@ -3433,6 +3422,7 @@
       const themeStorageKey = "ticket_dashboard_theme";
       const colorBlindStorageKey = "ticket_dashboard_color_blind";
       const columnWidthsStorageKey = "ticket_dashboard_column_widths";
+      const quickNoteStorageKey = "ticket_dashboard_quick_note";
       const savedFiltersStorageKey = "ticket_dashboard_saved_filters";
       const personalWebsiteAppsStorageKey = "ticket_dashboard_private_website_apps";
       const personalAppIconsStorageKey = "ticket_dashboard_personal_app_icons";
@@ -3459,7 +3449,6 @@
       const hypredReminderCompletionStorageKey = "ticket_dashboard_hypred_completed_date";
       const ticketPageSize = 20;
       const minimumColumnWidth = 90;
-      const defaultColumnWidths = [46, 90, 110, 150, 140, 110, 120, 140, 320];
 
       function getUserStorageKey(prefix, userId = syncUser?.id) {
         return `${prefix}_${userId ? encodeURIComponent(userId) : "guest"}`;
@@ -3606,14 +3595,32 @@
         return Array.isArray(value) ? value : [];
       }
 
+      let quickNoteSaveTimer;
+
+      function loadQuickNote() {
+        const note = localStorage.getItem(getUserStorageKey(quickNoteStorageKey)) || "";
+        const input = document.getElementById("launcher-quick-note");
+        if (input) input.value = note;
+      }
+
+      function saveQuickNote(value) {
+        localStorage.setItem(getUserStorageKey(quickNoteStorageKey), value);
+        const status = document.getElementById("quick-note-status");
+        if (status) status.textContent = "Saving...";
+        clearTimeout(quickNoteSaveTimer);
+        quickNoteSaveTimer = setTimeout(() => {
+          if (status) status.textContent = "Saved";
+        }, 250);
+      }
+
       let calendarLocations = readJsonStorage(calendarLocationStorageKey, {});
       let preferredColumnWidths = {};
+      const defaultColumnWidths = [90, 110, 150, 140, 110, 120, 140, 320];
       let activeProfile = localStorage.getItem(profileStorageKey) === "osamah" ? "osamah" : "steven";
       let activeTheme = localStorage.getItem(themeStorageKey) === "dark" ? "dark" : "light";
       let colorBlindMode = localStorage.getItem(colorBlindStorageKey) === "on";
       let activeCategory = "All";
       let visibleTicketLimit = ticketPageSize;
-      const selectedTickets = new Set();
       let savedTicketFilters = readArrayStorage(savedFiltersStorageKey);
       let appliedTicketSearch = {
         ticketNumber: "",
@@ -7380,141 +7387,6 @@
         render();
       }
 
-      function updateBulkSelectionUi(pageTickets = getVisibleTickets().slice(0, visibleTicketLimit)) {
-        for (const ticket of selectedTickets) {
-          if (!tickets.includes(ticket)) selectedTickets.delete(ticket);
-        }
-
-        const selectedCount = selectedTickets.size;
-        document.getElementById("bulk-ticket-selection-count").textContent =
-          `${selectedCount} selected`;
-        document.getElementById("clear-ticket-selection").disabled = selectedCount === 0;
-        document.getElementById("apply-bulk-ticket-status").disabled = selectedCount === 0;
-        document.getElementById("apply-bulk-ticket-priority").disabled = selectedCount === 0;
-
-        const matchingCount = getVisibleTickets().filter((ticket) => !isTicketLocked(ticket)).length;
-        const selectAllButton = document.getElementById("select-all-matching-tickets");
-        selectAllButton.textContent = `Select all ${matchingCount} matching tickets`;
-        selectAllButton.disabled = matchingCount === 0;
-
-        document.querySelectorAll("#list .ticket-select-checkbox").forEach((checkbox) => {
-          const ticket = tickets[Number(checkbox.dataset.ticketIndex)];
-          checkbox.checked = Boolean(ticket && selectedTickets.has(ticket));
-        });
-
-        const eligiblePageTickets = pageTickets.filter((ticket) => !isTicketLocked(ticket));
-        const selectedOnPage = eligiblePageTickets.filter((ticket) => selectedTickets.has(ticket)).length;
-        const pageCheckbox = document.getElementById("select-visible-tickets");
-        pageCheckbox.checked = eligiblePageTickets.length > 0 &&
-          selectedOnPage === eligiblePageTickets.length;
-        pageCheckbox.indeterminate = selectedOnPage > 0 &&
-          selectedOnPage < eligiblePageTickets.length;
-        pageCheckbox.disabled = eligiblePageTickets.length === 0;
-      }
-
-      function toggleTicketSelection(index, checked) {
-        const ticket = tickets[index];
-        if (!ticket || isTicketLocked(ticket)) return;
-        if (checked) selectedTickets.add(ticket);
-        else selectedTickets.delete(ticket);
-        updateBulkSelectionUi();
-      }
-
-      function setVisibleTicketSelection(checked) {
-        getVisibleTickets().slice(0, visibleTicketLimit).forEach((ticket) => {
-          if (isTicketLocked(ticket)) return;
-          if (checked) selectedTickets.add(ticket);
-          else selectedTickets.delete(ticket);
-        });
-        updateBulkSelectionUi();
-      }
-
-      function selectAllMatchingTickets() {
-        getVisibleTickets().forEach((ticket) => {
-          if (!isTicketLocked(ticket)) selectedTickets.add(ticket);
-        });
-        updateBulkSelectionUi();
-      }
-
-      function clearSelectedTickets() {
-        selectedTickets.clear();
-        updateBulkSelectionUi();
-      }
-
-      function applyBulkTicketStatus() {
-        const status = document.getElementById("bulk-ticket-status").value;
-        const validStatuses = ["Assigned", "In Progress", "Pending", "Staged", "Resolved", "Closed"];
-        if (!validStatuses.includes(status)) {
-          pop("Choose a status to apply.");
-          return;
-        }
-
-        const changedAt = new Date();
-        let updatedCount = 0;
-        for (const ticket of selectedTickets) {
-          if (isTicketLocked(ticket) || ticket.status === status) continue;
-
-          const index = tickets.indexOf(ticket);
-          ticket.status = status;
-          if (isClosedCategoryStatus(status)) {
-            delete ticket.ticketReminderAt;
-            delete ticket.ticketReminderDurationMinutes;
-          }
-          if (status === "Resolved") ticket.resolvedAt = changedAt.toISOString();
-          else delete ticket.resolvedAt;
-          if (status === "Closed") ticket.closedAt = changedAt.toISOString();
-          else delete ticket.closedAt;
-          ticket.notes.push({
-            date: changedAt.toLocaleString(),
-            timestamp: changedAt.getTime(),
-            text: `Status changed to "${status}"`,
-          });
-          updateLastUpdate(index);
-          updatedCount += 1;
-        }
-
-        const selectedCount = selectedTickets.size;
-        selectedTickets.clear();
-        document.getElementById("bulk-ticket-status").value = "";
-        if (updatedCount) save();
-        render();
-        pop(updatedCount
-          ? `Updated ${updatedCount} ticket${updatedCount === 1 ? "" : "s"}; ${selectedCount - updatedCount} unchanged or locked.`
-          : "No selected tickets needed this status change.");
-      }
-
-      function applyBulkTicketPriority() {
-        const priority = document.getElementById("bulk-ticket-priority").value;
-        if (!["High", "Medium", "Low"].includes(priority)) {
-          pop("Choose a priority to apply.");
-          return;
-        }
-
-        const changedAt = new Date();
-        let updatedCount = 0;
-        for (const ticket of selectedTickets) {
-          if (isTicketLocked(ticket) || ticket.priority === priority) continue;
-
-          ticket.priority = priority;
-          ticket.notes.push({
-            date: changedAt.toLocaleString(),
-            timestamp: changedAt.getTime(),
-            text: `Priority changed to "${priority}"`,
-          });
-          updateLastUpdate(tickets.indexOf(ticket));
-          updatedCount += 1;
-        }
-
-        const selectedCount = selectedTickets.size;
-        selectedTickets.clear();
-        document.getElementById("bulk-ticket-priority").value = "";
-        if (updatedCount) save();
-        render();
-        pop(updatedCount
-          ? `Updated ${updatedCount} ticket${updatedCount === 1 ? "" : "s"}; ${selectedCount - updatedCount} unchanged or locked.`
-          : "No selected tickets needed this priority change.");
-      }
-
       function isClosedCategoryStatus(status) {
         return status === "Closed" || status === "Resolved";
       }
@@ -7727,18 +7599,6 @@
             >
               <td>
                 <input
-                  class="ticket-select-checkbox"
-                  type="checkbox"
-                  data-ticket-index="${index}"
-                  aria-label="Select ticket ${escapeAttribute(ticket.ticketNumber)}"
-                  ${selectedTickets.has(ticket) ? "checked" : ""}
-                  ${isLocked ? "disabled" : ""}
-                  onchange="toggleTicketSelection(${index}, this.checked)"
-                  onclick="event.stopPropagation()"
-                >
-              </td>
-              <td>
-                <input
                   class="position-input"
                   type="number"
                   min="1"
@@ -7865,18 +7725,21 @@
           tickets.filter((ticket) => ticket.status.includes("Pending")).length;
         document.getElementById("c").innerText =
           tickets.filter((ticket) => isClosedCategoryStatus(ticket.status)).length;
-        updateBulkSelectionUi(ticketsToRender);
         if (activePage === "calendar") renderCalendar();
       }
 
       function setDashboardText(elementId, value) {
-        document.getElementById(elementId).textContent = value;
-        document.getElementById(`${elementId}-mirror`).textContent = value;
+        const element = document.getElementById(elementId);
+        if (element) element.textContent = value;
+        const mirror = document.getElementById(`${elementId}-mirror`);
+        if (mirror) mirror.textContent = value;
       }
 
       function setDashboardHtml(elementId, value) {
-        document.getElementById(elementId).innerHTML = value;
-        document.getElementById(`${elementId}-mirror`).innerHTML = value;
+        const element = document.getElementById(elementId);
+        if (element) element.innerHTML = value;
+        const mirror = document.getElementById(`${elementId}-mirror`);
+        if (mirror) mirror.innerHTML = value;
       }
 
       function renderDashboard() {
@@ -8032,6 +7895,9 @@
 
       function renderDashboardWidgets() {
         const layout = document.getElementById("launcher-widget-layout");
+        if (!layout) {
+          return;
+        }
         const widgets = new Map(
           [...layout.querySelectorAll("[data-dashboard-widget]")]
             .map((widget) => [widget.dataset.dashboardWidget, widget])
@@ -8067,6 +7933,9 @@
         renderLauncherLayout();
 
         const overviewLayout = document.getElementById("overview-widget-layout");
+        if (!overviewLayout) {
+          return;
+        }
         const overviewWidgets = new Map(
           [...overviewLayout.querySelectorAll("[data-overview-widget]")]
             .map((widget) => [widget.dataset.overviewWidget, widget])
@@ -8321,6 +8190,7 @@
       document.getElementById("color-blind-toggle").setAttribute("aria-pressed", String(colorBlindMode));
       initializeColumnResizing();
       renderSavedTicketFilters();
+      loadQuickNote();
       renderTeamTools();
       updateBrowserNotificationButton();
       render();

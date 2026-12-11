@@ -6591,7 +6591,8 @@
         document.querySelectorAll(".page-tab").forEach((button) => {
           button.setAttribute("aria-pressed", String(button.textContent.trim().toLowerCase() === page));
         });
-        if (page === "calendar") renderCalendar();
+        if (page === "overview") renderDashboard();
+        else if (page === "calendar") renderCalendar();
         else if (page === "tickets") updateTableWidth();
       }
 
@@ -7726,6 +7727,7 @@
         document.getElementById("c").innerText =
           tickets.filter((ticket) => isClosedCategoryStatus(ticket.status)).length;
         if (activePage === "calendar") renderCalendar();
+        renderDashboard();
       }
 
       function setDashboardText(elementId, value) {
@@ -7882,7 +7884,6 @@
             </article>
           `).join("")
           : '<p class="overview-empty">No tickets yet. Create a ticket to see your activity here.</p>');
-        renderDashboardWidgets();
         renderDashboardCalendarWidget();
       }
 
